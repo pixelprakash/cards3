@@ -1,0 +1,28 @@
+Layer,Answer code,Value,File
+1 Sky,—,all,layers/1_sky_launch_painting.png
+2 Colour key,TOK_P (highest),#4F7A55 / #B9D6A2,"(colour wash, no file)"
+2 Colour key,TOK_A (highest),#2F5D7C / #A9CCE0,"(colour wash, no file)"
+2 Colour key,TOK_S (highest),#2E7F7A / #A9DCD2,"(colour wash, no file)"
+2 Colour key,TOK_K (highest),#2D3E6E / #F3C66B,"(colour wash, no file)"
+2 Colour key,TOK_E (highest),#8A4F2E / #E8C9A0,"(colour wash, no file)"
+2 Colour key,TOK_R (highest),#A23D52 / #F2BCB2,"(colour wash, no file)"
+3 place,PLC_MAIN,CLASS,layers/3_place_CLASS_classroom.png
+3 place,PLC_MAIN,STUDIO,layers/3_place_STUDIO_studio.png
+3 place,PLC_MAIN,WORK,layers/3_place_WORK_workplace.png
+3 place,PLC_MAIN,PUBLIC,layers/3_place_PUBLIC_public.png
+3 place,PLC_MAIN,HOME,layers/3_place_HOME_home.png
+3 place,PLC_MAIN,OUT,layers/3_place_OUT_outdoors.png
+3 place,PLC_MAIN,ONLINE,layers/3_place_ONLINE_online.png
+4 figures_left,PEO_MAIN,ACAD,layers/4_figures_left_ACAD_academic.png
+4 figures_left,PEO_MAIN,PRAC,layers/4_figures_left_PRAC_practitioners.png
+4 figures_left,PEO_MAIN,ART,layers/4_figures_left_ART_artists.png
+4 figures_left,PEO_MAIN,COMM,layers/4_figures_left_COMM_community.png
+4 figures_left,PEO_MAIN,PEER,layers/4_figures_left_PEER_fellow.png
+4 figures_left,PEO_MAIN,VISIT,layers/4_figures_left_VISIT_visiting.png
+4 figures_left,PEO_MAIN,FAM,layers/4_figures_left_FAM_family.png
+4 figures_right,GOV_Q1,LEAD,layers/4_figures_right_LEAD_gov_lead.png
+4 figures_right,GOV_Q1,ELECT,layers/4_figures_right_ELECT_gov_elect.png
+4 figures_right,GOV_Q1,AFFECT,layers/4_figures_right_AFFECT_gov_affect.png
+4 figures_right,GOV_Q1,ALL,layers/4_figures_right_ALL_gov_all.png
+5 River line,—,all,"(drawn, see script)"
+6 Name,name_final,text,"Fraunces italic 500, on an arc above the sun; ""2040"" under it"

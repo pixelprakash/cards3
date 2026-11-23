@@ -1,0 +1,50 @@
+[
+ {
+  "name": "University of Elsewhere",
+  "place": "PUBLIC",
+  "people": "PRAC",
+  "gov": "ELECT",
+  "jar": "E",
+  "seed": 3
+ },
+ {
+  "name": "The River Commons",
+  "place": "OUT",
+  "people": "COMM",
+  "gov": "ALL",
+  "jar": "S",
+  "seed": 7
+ },
+ {
+  "name": "Night School of Small Things",
+  "place": "HOME",
+  "people": "FAM",
+  "gov": "AFFECT",
+  "jar": "A",
+  "seed": 11
+ },
+ {
+  "name": "Kalari Labs",
+  "place": "STUDIO",
+  "people": "ART",
+  "gov": "LEAD",
+  "jar": "K",
+  "seed": 5
+ },
+ {
+  "name": "Open Field University",
+  "place": "WORK",
+  "people": "PEER",
+  "gov": "ELECT",
+  "jar": "P",
+  "seed": 9
+ },
+ {
+  "name": "Cloudbridge Learning Network",
+  "place": "ONLINE",
+  "people": "VISIT",
+  "gov": "AFFECT",
+  "jar": "R",
+  "seed": 2
+ }
+]

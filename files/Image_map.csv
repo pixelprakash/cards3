@@ -1,0 +1,115 @@
+Screen,Frame title,Use,File,Source id in storyboard
+S01,S01 · Launch,Screen painting (top band),03_Screen_paintings/S01_launch__painting.png,hero_launch
+S02,"S02 · Information, consent and role",Screen painting (top band),03_Screen_paintings/S02_information_consent_and_role__painting.png,hero_consent
+S03,S03 · Working name,Screen painting (top band),03_Screen_paintings/S03_working_name__painting.png,hero_name
+S04,S04 · Opening question,Screen painting (top band),03_Screen_paintings/S04_opening_question__painting.png,hero_opening
+S05,S05 · First learner,Screen painting (top band),03_Screen_paintings/S05_first_learner__painting.png,hero_first_learner
+S05,S05 · First learner,Option 1: Starting out,04_Option_scenes/S05_first_learner/01_Starting_out.png,scene_fl_start
+S05,S05 · First learner,Option 2: Learning while working,04_Option_scenes/S05_first_learner/02_Learning_while_working.png,scene_fl_work
+S05,S05 · First learner,Option 3: Coming back,04_Option_scenes/S05_first_learner/03_Coming_back.png,scene_fl_back
+S05,S05 · First learner,Option 4: Finding a way in,04_Option_scenes/S05_first_learner/04_Finding_a_way_in.png,scene_fl_wayin
+S05,S05 · First learner,Option 5: Life-wide learning,04_Option_scenes/S05_first_learner/05_Life_wide_learning.png,scene_fl_life
+S06,S06 · Governance Q1,Screen painting (top band),03_Screen_paintings/S06_governance_q1__painting.png,hero_decisions
+S06,S06 · Governance Q1,Option 1: One person or a small leadership team,04_Option_scenes/S06_governance_q1/01_One_person_or_a_small_leadership_team.png,scene_gov_lead
+S06,S06 · Governance Q1,Option 2: An elected group,04_Option_scenes/S06_governance_q1/02_An_elected_group.png,scene_gov_elect
+S06,S06 · Governance Q1,Option 3: The people that each decision affects,04_Option_scenes/S06_governance_q1/03_The_people_that_each_decision_affects.png,scene_gov_affect
+S06,S06 · Governance Q1,Option 4: Everyone together,04_Option_scenes/S06_governance_q1/04_Everyone_together.png,scene_gov_all
+S07,S07 · Governance Q2,Screen painting (top band),03_Screen_paintings/S07_governance_q2__painting.png,hero_decisions
+S08,S08 · Membership Q1,Screen painting (top band),03_Screen_paintings/S08_membership_q1__painting.png,hero_belonging
+S08,S08 · Membership Q1,Option 1: Anyone,04_Option_scenes/S08_membership_q1/01_Anyone.png,scene_mem_any
+S08,S08 · Membership Q1,Option 2: People who meet set conditions,04_Option_scenes/S08_membership_q1/02_People_who_meet_set_conditions.png,scene_mem_cond
+S08,S08 · Membership Q1,Option 3: People that members invite,04_Option_scenes/S08_membership_q1/03_People_that_members_invite.png,scene_mem_invite
+S09,S09 · Membership Q2,Screen painting (top band),03_Screen_paintings/S09_membership_q2__painting.png,hero_belonging
+S09,S09 · Membership Q2,Option 1: By enrolling in a programme,04_Option_scenes/S09_membership_q2/01_By_enrolling_in_a_programme.png,scene_mem_enrol
+S09,S09 · Membership Q2,Option 2: By what they contribute,04_Option_scenes/S09_membership_q2/02_By_what_they_contribute.png,scene_mem_contrib
+S09,S09 · Membership Q2,Option 3: For the length of a project,04_Option_scenes/S09_membership_q2/03_For_the_length_of_a_project.png,scene_mem_project
+S09,S09 · Membership Q2,Option 4: As a core member with a wider circle around them,04_Option_scenes/S09_membership_q2/04_As_a_core_member_with_a_wider_circle_around_them.png,scene_mem_core
+S10,S10 · Educators and roles: who helps,Screen painting (top band),03_Screen_paintings/S10_educators_and_roles_who_helps__painting.png,hero_people
+S10,S10 · Educators and roles: who helps,Option 1: Academic teachers,04_Option_scenes/S10_educators_and_roles_who_helps/01_Academic_teachers.png,scene_academic
+S10,S10 · Educators and roles: who helps,Option 2: Practitioners from work,04_Option_scenes/S10_educators_and_roles_who_helps/02_Practitioners_from_work.png,scene_practitioners
+S10,S10 · Educators and roles: who helps,Option 3: Artists and makers,04_Option_scenes/S10_educators_and_roles_who_helps/03_Artists_and_makers.png,scene_artists
+S10,S10 · Educators and roles: who helps,Option 4: Community knowledge holders,04_Option_scenes/S10_educators_and_roles_who_helps/04_Community_knowledge_holders.png,scene_community
+S10,S10 · Educators and roles: who helps,Option 5: Fellow learners,04_Option_scenes/S10_educators_and_roles_who_helps/05_Fellow_learners.png,scene_fellow
+S10,S10 · Educators and roles: who helps,Option 6: Visiting experts,04_Option_scenes/S10_educators_and_roles_who_helps/06_Visiting_experts.png,scene_visiting
+S10,S10 · Educators and roles: who helps,Option 7: Family and neighbours,04_Option_scenes/S10_educators_and_roles_who_helps/07_Family_and_neighbours.png,scene_family
+S12,S12 · Educators and roles: which roles matter,Screen painting (top band),03_Screen_paintings/S12_educators_and_roles_which_roles_matter__painting.png,hero_people
+S12,S12 · Educators and roles: which roles matter,Option 1: Explain,04_Option_scenes/S12_educators_and_roles_which_roles_matter/01_Explain.png,scene_role_explain
+S12,S12 · Educators and roles: which roles matter,Option 2: Guide,04_Option_scenes/S12_educators_and_roles_which_roles_matter/02_Guide.png,scene_role_guide
+S12,S12 · Educators and roles: which roles matter,Option 3: Challenge and give feedback,04_Option_scenes/S12_educators_and_roles_which_roles_matter/03_Challenge_and_give_feedback.png,scene_role_feedback
+S12,S12 · Educators and roles: which roles matter,Option 4: Judge what people achieved,04_Option_scenes/S12_educators_and_roles_which_roles_matter/04_Judge_what_people_achieved.png,scene_role_judge
+S12,S12 · Educators and roles: which roles matter,Option 5: Support and connect,04_Option_scenes/S12_educators_and_roles_which_roles_matter/05_Support_and_connect.png,scene_role_support
+S13,S13 · Learning organisation,Screen painting (top band),03_Screen_paintings/S13_learning_organisation__painting.png,hero_organised
+S13,S13 · Learning organisation,"Option 1: Through set courses and semesters, as most colleges do now",04_Option_scenes/S13_learning_organisation/01_Through_set_courses_and_semesters_as_most_colleges_do_now.png,scene_org_course
+S13,S13 · Learning organisation,Option 2: Around projects and real-world problems,04_Option_scenes/S13_learning_organisation/02_Around_projects_and_real_world_problems.png,scene_org_project
+S13,S13 · Learning organisation,Option 3: In small groups that stay together,04_Option_scenes/S13_learning_organisation/03_In_small_groups_that_stay_together.png,scene_org_group
+S13,S13 · Learning organisation,"Option 4: Alongside a practitioner, as an apprentice",04_Option_scenes/S13_learning_organisation/04_Alongside_a_practitioner_as_an_apprentice.png,scene_org_appr
+S13,S13 · Learning organisation,"Option 5: On one's own, with guidance when needed",04_Option_scenes/S13_learning_organisation/05_On_one_s_own_with_guidance_when_needed.png,scene_org_self
+S15,S15 · Learning spaces,Screen painting (top band),03_Screen_paintings/S15_learning_spaces__painting.png,hero_where
+S15,S15 · Learning spaces,Option 1: Classrooms,04_Option_scenes/S15_learning_spaces/01_Classrooms.png,scene_classroom
+S15,S15 · Learning spaces,"Option 2: Studios, workshops and labs",04_Option_scenes/S15_learning_spaces/02_Studios_workshops_and_labs.png,scene_studio
+S15,S15 · Learning spaces,Option 3: Workplaces,04_Option_scenes/S15_learning_spaces/03_Workplaces.png,scene_workplace
+S15,S15 · Learning spaces,Option 4: Community and public spaces,04_Option_scenes/S15_learning_spaces/04_Community_and_public_spaces.png,scene_public
+S15,S15 · Learning spaces,Option 5: Homes,04_Option_scenes/S15_learning_spaces/05_Homes.png,scene_home
+S15,S15 · Learning spaces,Option 6: Outdoors and nature,04_Option_scenes/S15_learning_spaces/06_Outdoors_and_nature.png,scene_outdoors
+S15,S15 · Learning spaces,Option 7: Online,04_Option_scenes/S15_learning_spaces/07_Online.png,scene_online
+S14,S14 · Pedagogy: a learning moment,Screen painting (top band),03_Screen_paintings/S14_pedagogy_a_learning_moment__painting.png,hero_moment
+S17,S17 · Halfway: Shape complete,Screen painting (top band),03_Screen_paintings/S17_halfway_shape_complete__painting.png,hero_halfway
+S18,S18 · Disciplinarities,Screen painting (top band),03_Screen_paintings/S18_disciplinarities__painting.png,hero_subjects
+S18,S18 · Disciplinarities,"Option 1: Subjects stay separate, each in its own department",04_Option_scenes/S18_disciplinarities/01_Subjects_stay_separate_each_in_its_own_department.png,scene_dis_sep
+S18,S18 · Disciplinarities,Option 2: Subjects sit side by side,04_Option_scenes/S18_disciplinarities/02_Subjects_sit_side_by_side.png,scene_dis_side
+S18,S18 · Disciplinarities,Option 3: Subjects are mixed,04_Option_scenes/S18_disciplinarities/03_Subjects_are_mixed.png,scene_dis_mixed
+S18,S18 · Disciplinarities,Option 4: Real-world problems and themes come first; subjects gather around them,04_Option_scenes/S18_disciplinarities/04_Real_world_problems_and_themes_come_first_subjects_gather_ar.png,scene_dis_themes
+S19,S19 · Assessment: how learning is shown and judged,Screen painting (top band),03_Screen_paintings/S19_assessment_how_learning_is_shown_and_judged__painting.png,hero_assessment
+S20,S20 · Credentials: what people leave with,Screen painting (top band),03_Screen_paintings/S20_credentials_what_people_leave_with__painting.png,hero_credentials
+S20,S20 · Credentials: what people leave with,Option 1: A degree or certificate from University of Elsewhere,04_Option_scenes/S20_credentials_what_people_leave_with/01_A_degree_or_certificate_from_University_of_Elsewhere.png,scene_cred_degree
+S20,S20 · Credentials: what people leave with,Option 2: A licence or endorsement from employers or professions,04_Option_scenes/S20_credentials_what_people_leave_with/02_A_licence_or_endorsement_from_employers_or_professions.png,scene_cred_licence
+S20,S20 · Credentials: what people leave with,Option 3: A public portfolio endorsed by peers or the community,04_Option_scenes/S20_credentials_what_people_leave_with/03_A_public_portfolio_endorsed_by_peers_or_the_community.png,scene_cred_portfolio
+S20,S20 · Credentials: what people leave with,Option 4: Nothing formal,04_Option_scenes/S20_credentials_what_people_leave_with/04_Nothing_formal.png,scene_cred_none
+S22,S22 · Learning and work,Screen painting (top band),03_Screen_paintings/S22_learning_and_work__painting.png,hero_work
+S22,S22 · Learning and work,"Option 1: People learn first, then go into work",04_Option_scenes/S22_learning_and_work/01_People_learn_first_then_go_into_work.png,scene_work_prep
+S22,S22 · Learning and work,Option 2: People learn while they earn a living,04_Option_scenes/S22_learning_and_work/02_People_learn_while_they_earn_a_living.png,scene_work_earn
+S22,S22 · Learning and work,Option 3: The work itself is where people learn,04_Option_scenes/S22_learning_and_work/03_The_work_itself_is_where_people_learn.png,scene_work_is
+S22,S22 · Learning and work,"Option 4: People learn for its own sake, not for a living",04_Option_scenes/S22_learning_and_work/04_People_learn_for_its_own_sake_not_for_a_living.png,scene_work_ownsake
+S24,S24 · Technology and AI Q1,Screen painting (top band),03_Screen_paintings/S24_technology_and_ai_q1__painting.png,hero_tech
+S24,S24 · Technology and AI Q1,"Option 1: Very little: people do the work, and AI has a small part",04_Option_scenes/S24_technology_and_ai_q1/01_Very_little_people_do_the_work_and_AI_has_a_small_part.png,scene_tech_1
+S24,S24 · Technology and AI Q1,"Option 2: People lead, and AI is a daily tool",04_Option_scenes/S24_technology_and_ai_q1/02_People_lead_and_AI_is_a_daily_tool.png,scene_tech_2
+S24,S24 · Technology and AI Q1,Option 3: People and AI share the work,04_Option_scenes/S24_technology_and_ai_q1/03_People_and_AI_share_the_work.png,scene_tech_3
+S24,S24 · Technology and AI Q1,"Option 4: AI leads, and people guide and examine",04_Option_scenes/S24_technology_and_ai_q1/04_AI_leads_and_people_guide_and_examine.png,scene_tech_4
+S24,S24 · Technology and AI Q1,Option 5: AI does most of the educational work,04_Option_scenes/S24_technology_and_ai_q1/05_AI_does_most_of_the_educational_work.png,scene_tech_5
+S25,S25 · Technology and AI Q2,Screen painting (top band),03_Screen_paintings/S25_technology_and_ai_q2__painting.png,hero_tech
+S25,S25 · Technology and AI Q2,"Option 1: Helping people learn (explaining, practice, feedback)",04_Option_scenes/S25_technology_and_ai_q2/01_Helping_people_learn_explaining_practice_feedback.png,scene_ai_learn
+S25,S25 · Technology and AI Q2,Option 2: Supporting those who teach or guide,04_Option_scenes/S25_technology_and_ai_q2/02_Supporting_those_who_teach_or_guide.png,scene_ai_teach
+S25,S25 · Technology and AI Q2,Option 3: Judging what people have learned (evaluation),04_Option_scenes/S25_technology_and_ai_q2/03_Judging_what_people_have_learned_evaluation.png,scene_ai_eval
+S25,S25 · Technology and AI Q2,Option 4: Running the place (administration),04_Option_scenes/S25_technology_and_ai_q2/04_Running_the_place_administration.png,scene_ai_admin
+S25,S25 · Technology and AI Q2,Option 5: Connecting people with each other and with work,04_Option_scenes/S25_technology_and_ai_q2/05_Connecting_people_with_each_other_and_with_work.png,scene_ai_connect
+S27,S27 · Time and pathways,Screen painting (top band),03_Screen_paintings/S27_time_and_pathways__painting.png,hero_time
+S27,S27 · Time and pathways,"Option 1: After a set length of time (for example, 3 years)",04_Option_scenes/S27_time_and_pathways/01_After_a_set_length_of_time_for_example_3_years.png,scene_fin_set
+S27,S27 · Time and pathways,Option 2: When they show they can do what they set out to do,04_Option_scenes/S27_time_and_pathways/02_When_they_show_they_can_do_what_they_set_out_to_do.png,scene_fin_show
+S27,S27 · Time and pathways,Option 3: When they decide they are ready,04_Option_scenes/S27_time_and_pathways/03_When_they_decide_they_are_ready.png,scene_fin_ready
+S27,S27 · Time and pathways,Option 4: There is no finish line; people keep coming back,04_Option_scenes/S27_time_and_pathways/04_There_is_no_finish_line_people_keep_coming_back.png,scene_fin_none
+S29,S29 · Anything else,Screen painting (top band),03_Screen_paintings/S29_anything_else__painting.png,hero_more
+S30,"S30 · Effort and resources (20 tokens, 6 jars)",Screen painting (top band),03_Screen_paintings/S30_effort_and_resources__painting.png,hero_effort
+S31,S31 · Familiar practices,Screen painting (top band),03_Screen_paintings/S31_familiar_practices__painting.png,hero_practices
+S32,S32 · First practice,Screen painting (top band),03_Screen_paintings/S32_first_practice__painting.png,hero_one_thing
+S33,S33 · Tensions to balance (seesaw),Screen painting (top band),03_Screen_paintings/S33_tensions_to_balance__painting.png,hero_tradeoffs
+S35,S35 · How it begins and grows,Screen painting (top band),03_Screen_paintings/S35_how_it_begins_and_grows__painting.png,hero_begins
+S36,S36 · About you: statements 1–6,Screen painting (top band),03_Screen_paintings/S36_about_you_statements_1_6__painting.png,hero_idea
+S37,S37 · About you: statements 7–12,Screen painting (top band),03_Screen_paintings/S37_about_you_statements_7_12__painting.png,hero_idea
+S38,S38 · Meet [Name]: AI summary,Screen painting (top band),03_Screen_paintings/S38_meet_name_ai_summary__painting.png,hero_summary
+S39,S39 · Looking back on your re/imagining,Screen painting (top band),03_Screen_paintings/S39_looking_back_on_your_re_imagining__painting.png,hero_reflection
+S40,S40 · A postcard from 2040,Postcard front (made by the app from the answers),"06_Postcard_system (layers, rules, examples)",postcard compositor
+S40,S40 · A postcard from 2040,Postcard stamp,05_Brand_and_sharing/launch_painting.png,hero_launch
+S42,S42 · [Name] is alive! (end),Screen painting (top band),03_Screen_paintings/S42_name_is_alive__painting.png,hero_alive
+S42,S42 · [Name] is alive! (end),Postcard front (made by the app from the answers),"06_Postcard_system (layers, rules, examples)",postcard compositor
+S42,S42 · [Name] is alive! (end),Postcard stamp,05_Brand_and_sharing/launch_painting.png,hero_launch
+S43,S43 · About this study (Help menu),Screen painting (top band),03_Screen_paintings/S43_about_this_study__painting.png,hero_about
+S45,S45 · State: offline / save failed,Screen painting (top band),03_Screen_paintings/S45_state_offline_save_failed__painting.png,hero_offline
+S46,S46 · State: welcome back,Screen painting (top band),03_Screen_paintings/S46_state_welcome_back__painting.png,hero_launch
+S47,S47 · State: saving and limits,Screen painting (top band),03_Screen_paintings/S47_state_saving_and_limits__painting.png,hero_consent
+"S40, S42",Postcard,"Postcard system: layers, rules, examples",06_Postcard_system,
+All,Add your own,River-stone icon for each topic colour (PNG and SVG),05_Brand_and_sharing/icons,
+"S04, S14",Spark pill,Spark icon (gold),05_Brand_and_sharing/icons/spark_gold_E0A82E.png,
+S01,Shared links,Share tags for the page head,05_Brand_and_sharing/share_tags.html,
+S01,"Launch, sharing",Link preview image (1200 x 630),05_Brand_and_sharing/link_preview_1200x630.png,
+All,Browser tab,Favicon (512 x 512),05_Brand_and_sharing/favicon_512.png,
+All,Colour,Theme colour pairs,05_Brand_and_sharing/theme_colour_pairs.png,

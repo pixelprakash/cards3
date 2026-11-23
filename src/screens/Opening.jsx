@@ -1,0 +1,28 @@
+import Frame from "../components/Frame.jsx";
+import { useSession } from "../state/SessionContext.jsx";
+import { OPENING } from "../content/screens.js";
+import { fill } from "../state/model.js";
+import { SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+
+// S04: opening question. Free text, at least 3 words. A starter chip puts its words at the start of the box.
+export default function Opening() {
+  const { session, setA, track } = useSession();
+  const a = session.a.S04 || { text: "", chip: "", sparks: 0 };
+  const spark = useSpark(() => setA("S04", (c) => ({ ...(c || a), sparks: ((c || a).sparks || 0) + 1 })));
+  const set = (text) => { track("S04", { changes: 1 }); setA("S04", (c) => ({ ...(c || a), text })); };
+  const chip = (c) => {
+    const words = c.replace(/\.\.\.$/, "");
+    setA("S04", (cur) => { const x = cur || a; const t = x.text.trim(); return { ...x, chip: c, text: t ? `${words} ${t}` : `${words} ` }; });
+  };
+  return (
+    <Frame id="S04" band="first">
+      <h1 id="q" className="q" tabIndex={-1}>{fill(OPENING.q, session)}</h1>
+      <div className="chips tight">{OPENING.chips.map((c) => <button key={c} type="button" className="chip" onClick={() => chip(c)}>{c}</button>)}</div>
+      <SparkCard spark={spark} />
+      <div className="area">
+        <textarea className="field" rows={5} value={a.text} placeholder={OPENING.placeholder} aria-labelledby="q" onChange={(e) => set(e.target.value)} />
+        <SparkPill onClick={spark.show} />
+      </div>
+    </Frame>
+  );
+}
