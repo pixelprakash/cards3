@@ -1,5 +1,4 @@
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
 
 // In dev, run the serverless functions in api/ locally (the same files Vercel runs), and serve /researcher.
 function localApi() {
@@ -41,17 +40,37 @@ function localApi() {
 }
 
 // Shared links need an absolute image address. Set SITE_URL (for example https://study.example.org) or let Vercel supply its own address.
+// The two fonts the first page needs (Fraunces for headings, Inter for text, Latin subsets) are fetched at once, not after the CSS is read.
 function siteUrl() {
   return {
     name: "site-url",
-    transformIndexHtml(html) {
-      const host = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-      return host ? html.replaceAll('content="/link_preview', `content="${host.replace(/\/$/, "")}/link_preview`) : html;
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const host = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+        let out = host ? html.replaceAll('content="/link_preview', `content="${host.replace(/\/$/, "")}/link_preview`) : html;
+        if (ctx.bundle && ctx.filename?.endsWith("index.html")) {
+          const tags = Object.keys(ctx.bundle)
+            .filter((f) => /(fraunces-latin-wght-normal|inter-latin-wght-normal)-[\w-]+\.woff2$/.test(f))
+            .map((f) => `    <link rel="preload" as="font" type="font/woff2" href="/${f}" crossorigin />`).join("\n");
+          if (tags) out = out.replace("</head>", `${tags}\n  </head>`);
+        }
+        return out;
+      },
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), localApi(), siteUrl()],
+  plugins: [localApi(), siteUrl()],
+  // Preact with its React compatibility layer: the same code, about a tenth of the JavaScript to download and run.
+  esbuild: { jsx: "automatic", jsxImportSource: "preact" },
+  oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
+  resolve: {
+    alias: {
+      react: "preact/compat", "react-dom/test-utils": "preact/test-utils", "react-dom/client": "preact/compat/client", "react-dom": "preact/compat",
+      "react/jsx-runtime": "preact/jsx-runtime", "react/jsx-dev-runtime": "preact/jsx-dev-runtime",
+    },
+  },
   build: { rollupOptions: { input: { main: "index.html", researcher: "researcher.html" } } },
 });

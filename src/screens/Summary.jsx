@@ -5,7 +5,7 @@ import { displayName } from "../state/model.js";
 import { answerList } from "../summary/facts.js";
 import { useSummary } from "../summary/useSummary.js";
 import { summaryText, swap } from "../summary/text.js";
-import { Pencil } from "../components/ui.jsx";
+import { AutoInput, Pencil } from "../components/ui.jsx";
 
 // S38: Meet [Name]. The AI summary. The only place to change the name (one time), just before the postcard.
 export default function Summary() {
@@ -50,7 +50,7 @@ export default function Summary() {
         {editName ? (
           <div className="edit-name">
             <label htmlFor="nn">Would you like to change the name of {name}?</label>
-            <input id="nn" className="field serif" value={val} maxLength={46} autoFocus onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveName(); }} />
+            <AutoInput id="nn" className="field serif" value={val} maxLength={46} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveName(); }} />
             <p className="muted small">You can change it one time. Then it is used on the postcard.</p>
             <div><button type="button" className="btn pill small solid" onClick={saveName}>Save name</button> <button type="button" className="linklike" onClick={() => setEditName(false)}>Cancel</button></div>
           </div>

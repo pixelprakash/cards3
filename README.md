@@ -31,9 +31,32 @@ To change a picture: edit the PNG master in `files/`, then run `npm run images` 
 
 Tables are created the first time they are needed.
 
+## Speed
+
+The first page (landing) is about 209 KB, 144 KB over the wire: Preact and the router are 45 KB, the first three screens 28 KB, and the two fonts and one painting make up the rest. Before this pass it was about 500 KB, 230 KB over the wire.
+
+- The first three screens load first. The rest of the journey and the ending (summary, postcard, PDF, Kalam font) are separate chunks fetched in the background while the participant reads, so Next never waits.
+- The next screen's painting is fetched in the background while the current one is on show.
+- The two fonts the first page needs are preloaded. Option scenes are saved at 168 px (they are shown at 54 px). The shared-link picture is a JPEG (45 KB, was 382 KB). Icons are small PNGs.
+- Saving starts only after the participant has agreed to take part, and is batched (about 2 s after the last change, and on every screen change). Opening the page costs no database write.
+- The painting band reads its size once and only sets a CSS variable on scroll (no layout work per frame). The postcard blur is done by shrinking and enlarging, which is quick on a phone and works in every browser.
+
+## Accessibility (WCAG 2.2 Level AA)
+
+Built and checked against Level AA. What was checked, in the browser, on every screen:
+
+- Text contrast 4.5:1 (3:1 for large text), computed from the real styles. The edge of every control, field, chip and card is 3:1 or more (1.4.11). Greys from the pack that failed were darkened; see the open items.
+- Keyboard: every control works with the keyboard, including the seesaw (arrow keys), step reordering (buttons as well as drag), and the sheets. Focus is always visible and never hidden under the sticky bars (2.4.11). Focus moves to the question when a screen opens. There is a skip link and a `main` landmark.
+- Every screen has its own page title that follows the question. Headings, labels, and the `lang` are set. Required-answer hints are announced and linked to the field. Saved, tokens left and limits are announced politely.
+- Reflow at 320 px, text spacing (1.4.12), and 200% zoom do not clip or scroll sideways. Touch targets are 40 px or more (24 px is the minimum).
+- Reduced motion is respected everywhere (spec section 15). No sound, no flashing.
+- Paintings have alt text, option scenes are decorative. The postcard canvases have text descriptions.
+
+Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with real users who use assistive technology. Do this before launch.
+
 ## How it works
 
-- **React + Vite**, hash routing (`#/s/S06`), plain CSS. Fraunces, Inter and Kalam are self-hosted from npm packages.
+- **Preact (with its React compatibility layer) + Vite**, a small built-in hash router (`#/s/S06`), plain CSS. The code is written as React; `vite.config.js` aliases `react` to `preact/compat`. Fraunces, Inter and Kalam are self-hosted from npm packages.
 - **All wording and answer codes** are in `src/content/screens.js`, copied from the spec and storyboards. Screen ids (S01 to S47) are the pack's ids.
 - **Flow and rules** are in `src/flow/`: screen order, topics and the progress line, the picking rules (first tap = main, limits, own option), and the required answers. `required.js` runs in the browser and again on the server.
 - **Saving.** The browser keeps a copy and sends only the parts that changed (`src/state/sync.js`), one request at a time and in order, with retry and back-off. No `keepalive`. A save that fails is kept and tried again; after two failures the participant sees the offline screen (S45). "Start again" always works.

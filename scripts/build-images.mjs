@@ -22,14 +22,14 @@ for (const f of readdirSync(join(SRC, "03_Screen_paintings"))) {
   const code = f.split("_")[0];
   await webp(join(SRC, "03_Screen_paintings", f), join(OUT, "paintings", `${code}.webp`), { width: 1000, quality: 80 }); n++;
 }
-// Option scenes: 04_Option_scenes/S05_first_learner/01_Starting_out.png -> scenes/S05/01.webp (shown at 54px, kept at 256 for sharp screens)
+// Option scenes: 04_Option_scenes/S05_first_learner/01_Starting_out.png -> scenes/S05/01.webp (shown at 54 px; 168 px is sharp on a 3x phone)
 for (const d of readdirSync(join(SRC, "04_Option_scenes"))) {
   const dir = join(SRC, "04_Option_scenes", d);
   if (!statSync(dir).isDirectory()) continue;
   const code = d.split("_")[0];
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".png")) continue;
-    await webp(join(dir, f), join(OUT, "scenes", code, `${f.slice(0, 2)}.webp`), { width: 256, quality: 86 }); n++;
+    await webp(join(dir, f), join(OUT, "scenes", code, `${f.slice(0, 2)}.webp`), { width: 168, quality: 84 }); n++;
   }
 }
 // Postcard layers (full size: they are composed on a 1500x1000 canvas)
@@ -49,6 +49,7 @@ for (const f of readdirSync(LAYERS)) {
 const B = join(SRC, "05_Brand_and_sharing");
 await webp(join(B, "launch_painting.png"), join(OUT, "launch.webp"), { width: 1200, quality: 80 }); n++;
 await webp(join(B, "launch_painting.png"), join(OUT, "stamp.webp"), { width: 240, quality: 80 }); n++;
-copyFileSync(join(B, "link_preview_1200x630.png"), "public/link_preview_1200x630.png");
-copyFileSync(join(B, "favicon_512.png"), "public/favicon_512.png");
+// Shared-link picture as JPEG (about a fifth of the PNG), and small icons instead of the 512 px one
+await sharp(join(B, "link_preview_1200x630.png")).jpeg({ quality: 82, mozjpeg: true }).toFile("public/link_preview_1200x630.jpg");
+for (const [size, name] of [[32, "favicon-32.png"], [180, "apple-touch-icon.png"], [192, "icon-192.png"]]) await sharp(join(B, "favicon_512.png")).resize(size, size).png({ compressionLevel: 9 }).toFile(`public/${name}`);
 console.log(`converted ${n} images`);

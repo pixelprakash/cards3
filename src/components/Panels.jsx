@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { STAGES, TOPICS, THEMES } from "../content/screens.js";
 import { canOpen, paintingOf, progress, stageOf, themeOf, topicOf, topicState, topicsOf } from "../flow/flow.js";

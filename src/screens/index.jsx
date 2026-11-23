@@ -1,28 +1,29 @@
+import { lazy } from "react";
 import Launch from "./Launch.jsx";
 import Consent from "./Consent.jsx";
 import NameScreen from "./Name.jsx";
-import Opening from "./Opening.jsx";
-import Choice from "./Choice.jsx";
-import { YesNoScreen, More, FirstPractice, Reflection } from "./Simple.jsx";
-import Pedagogy from "./Pedagogy.jsx";
-import Halfway from "./Halfway.jsx";
-import Assessment from "./Assessment.jsx";
-import Tokens from "./Tokens.jsx";
-import Practices from "./Practices.jsx";
-import Tensions from "./Tensions.jsx";
-import Begins from "./Begins.jsx";
-import Statements from "./Statements.jsx";
-import Summary from "./Summary.jsx";
-import PostcardScreen from "./PostcardScreen.jsx";
-import Alive from "./Alive.jsx";
 import { CHOICE } from "../content/screens.js";
 
-// screen id -> component
-const C = (id) => (props) => <Choice id={id} {...props} />;
+// The first three screens are in the first download. The rest load in two parts, in the background, while the participant
+// reads the first screens, so nothing waits when they press Next.
+export const loadJourney = () => import("./journey.jsx");
+export const loadFinale = () => import("./finale.jsx");
+const J = (name) => lazy(() => loadJourney().then((m) => ({ default: m[name] })));
+const F = (name) => lazy(() => loadFinale().then((m) => ({ default: m[name] })));
+
+const Choice = J("Choice"), Statements = J("Statements");
+const withId = (Comp, id) => (props) => <Comp id={id} {...props} />;
+
 export const SCREENS = {
-  S01: Launch, S02: Consent, S03: NameScreen, S04: Opening, S07: YesNoScreen, S14: Pedagogy, S17: Halfway, S19: Assessment,
-  S29: More, S30: Tokens, S31: Practices, S32: FirstPractice, S33: Tensions, S35: Begins,
-  S36: (p) => <Statements id="S36" {...p} />, S37: (p) => <Statements id="S37" {...p} />,
-  S38: Summary, S39: Reflection, S40: PostcardScreen, S42: Alive,
-  ...Object.fromEntries(Object.keys(CHOICE).map((id) => [id, C(id)])),
+  S01: Launch, S02: Consent, S03: NameScreen, S04: J("Opening"), S07: J("YesNoScreen"), S14: J("Pedagogy"), S17: J("Halfway"), S19: J("Assessment"),
+  S29: J("More"), S30: J("Tokens"), S31: J("Practices"), S32: J("FirstPractice"), S33: J("Tensions"), S35: J("Begins"),
+  S36: withId(Statements, "S36"), S37: withId(Statements, "S37"),
+  S38: F("Summary"), S39: J("Reflection"), S40: F("PostcardScreen"), S42: F("Alive"),
+  ...Object.fromEntries(Object.keys(CHOICE).map((id) => [id, withId(Choice, id)])),
 };
+
+// Called once the first screen is on show: fetch the rest quietly
+export function warmUp(furthestIndex) {
+  const idle = globalThis.requestIdleCallback || ((f) => setTimeout(f, 800));
+  idle(() => { loadJourney(); idle(() => loadFinale(), { timeout: 6000 }); }, { timeout: 3000 });
+}

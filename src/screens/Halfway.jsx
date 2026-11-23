@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../router.jsx";
 import Frame from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { CHOICE, HALFWAY, SENTENCES } from "../content/screens.js";

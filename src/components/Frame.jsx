@@ -1,6 +1,6 @@
 // One screen's frame: painting band, the question area, and the footer (Back, Skip, Next).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { nextOf, prevOf, topicOf, stageOf } from "../flow/flow.js";
 import { check, REQUIRED_SCREENS } from "../flow/required.js";
@@ -31,20 +31,26 @@ function Band({ id, light, arrival }) {
   const el = useRef(null);
   const reduce = useReducedMotion();
   // The band collapses to 64 px as the page is scrolled (spec 5.1). It stays pinned under the top bar.
+  // Its full height is measured once (and on resize); a scroll only sets one CSS variable, so it never forces a layout.
   useLayoutEffect(() => {
-    let raf = 0;
+    let raf = 0, H = 0, room = 0;
+    const measure = () => {
+      const b = el.current; if (!b) return;
+      b.style.removeProperty("--bh"); H = b.offsetHeight;
+      room = document.documentElement.scrollHeight - innerHeight;   // a short page does not collapse
+      apply();
+    };
     const apply = () => {
       raf = 0;
       const b = el.current; if (!b) return;
-      b.style.removeProperty("--bh");
-      const H = b.offsetHeight, collapse = Math.max(0, H - 64);
-      const room = document.documentElement.scrollHeight - innerHeight;   // a short page does not collapse
-      const y = Math.min(scrollY, Math.max(0, Math.min(collapse, room - 4)));
+      const y = Math.min(scrollY, Math.max(0, Math.min(Math.max(0, H - 64), room - 4)));
       b.style.setProperty("--bh", `${H - y}px`);
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(apply); };
-    apply(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
-    return () => { removeEventListener("scroll", on); removeEventListener("resize", on); cancelAnimationFrame(raf); };
+    measure();
+    const t = setTimeout(measure, 400);   // the page may have grown after fonts and images arrived
+    addEventListener("scroll", on, { passive: true }); addEventListener("resize", measure);
+    return () => { clearTimeout(t); removeEventListener("scroll", on); removeEventListener("resize", measure); cancelAnimationFrame(raf); };
   }, [id]);
   return (
     <div className="band" ref={el}>
@@ -96,6 +102,15 @@ export default function Frame({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // fetch the next screen's painting quietly, so it is on show when the participant presses Next
+  useEffect(() => {
+    const to = nextOf(session, id);
+    if (!to || to === "S40") return;
+    const t = setTimeout(() => { const i = new Image(); i.decoding = "async"; i.src = `/img/paintings/${to}.webp`; }, 700);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   // move focus to the question when a screen opens, so keyboard and screen reader users start in the right place
   useEffect(() => { document.getElementById("q")?.focus({ preventScroll: true }); scrollTo(0, 0); }, [id]);
 
@@ -142,7 +157,7 @@ export default function Frame({
         <div className="body" ref={bodyEl}>{children}</div>
         {footer && (
           <footer className="foot">
-            {hint ? <p className="hintline" role="alert">{hint}</p> : <span />}
+            {hint ? <p className="hintline" id="hintline" role="alert">{hint}</p> : <span />}
             <div className="foot-row">
               {!noBack ? <button type="button" className="back" onClick={back}>‹ {backLabel}</button> : <span />}
               <span className="foot-right">

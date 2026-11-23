@@ -67,12 +67,12 @@ function Activities({ list }) {
         <ul className="bars">{tk.rows.map((r) => <Bar key={r.code} value={r.mean} max={10} label={r.name} n={`${r.mean} avg`} pctText={`top for ${r.top}`} />)}</ul>
       </Card>
       <Card title="S31 · Familiar practices" sub={`${pr.n} took part. Keep / Change / Drop / left blank.`}>
-        <table className="tbl"><thead><tr><th>Practice</th><th>Keep</th><th>Change</th><th>Drop</th><th>Blank</th></tr></thead><tbody>{pr.rows.map((r) => <tr key={r.code}><td>{r.label}</td><td>{r.K}</td><td>{r.C}</td><td>{r.D}</td><td>{r.blank}</td></tr>)}</tbody></table>
+        <table className="tbl"><thead><tr><th scope="col">Practice</th><th scope="col">Keep</th><th scope="col">Change</th><th scope="col">Drop</th><th scope="col">Blank</th></tr></thead><tbody>{pr.rows.map((r) => <tr key={r.code}><td>{r.label}</td><td>{r.K}</td><td>{r.C}</td><td>{r.D}</td><td>{r.blank}</td></tr>)}</tbody></table>
         {pr.changes.length > 0 && <details><summary>How they would change them ({pr.changes.length})</summary><ul className="plain">{pr.changes.map((c, i) => <li key={i}><b>{c.practice}:</b> {c.how}</li>)}</ul></details>}
         {pr.own.length > 0 && <details><summary>Practices people added ({pr.own.length})</summary><ul className="plain">{pr.own.map((c, i) => <li key={i}>{c.label} ({c.v || "blank"}){c.how ? `: ${c.how}` : ""}</li>)}</ul></details>}
       </Card>
       <Card title="S33 · Tensions" sub={`${tn.n} chose at least one pair. 0 = left pole, 100 = right pole, 50 = balanced. Dots show where people placed the ball (11 positions).`}>
-        <table className="tbl"><thead><tr><th>Pair</th><th>Chosen</th><th>Mean lean</th><th>Moved ball</th><th>Spread</th></tr></thead><tbody>{tn.rows.map((r) => (
+        <table className="tbl"><thead><tr><th scope="col">Pair</th><th scope="col">Chosen</th><th scope="col">Mean lean</th><th scope="col">Moved ball</th><th scope="col">Spread</th></tr></thead><tbody>{tn.rows.map((r) => (
           <tr key={r.code}><td>{r.a} ↔ {r.b}</td><td>{r.n}</td><td>{r.n ? r.mean : "–"}</td><td>{r.moved}</td><td><span className="spark" aria-label={`Spread: ${r.bins.join(", ")}`}>{r.bins.map((b, i) => <i key={i} style={{ height: `${Math.min(26, 3 + b * 6)}px` }} />)}</span></td></tr>))}</tbody></table>
         {tn.own.length > 0 && <details><summary>Pairs people added ({tn.own.length})</summary><ul className="plain">{tn.own.map((t, i) => <li key={i}>{t.pair} (lean {t.lean})</li>)}</ul></details>}
       </Card>
@@ -91,7 +91,7 @@ function Statements({ list }) {
     <>
       <div className="stats"><Stat k="EEA score (items 1–6)" v={st.EEA.mean || "–"} sub={`SD ${st.EEA.sd} · ${st.EEA.n} complete`} /><Stat k="CIO score (items 7–12)" v={st.CIO.mean || "–"} sub={`SD ${st.CIO.sd} · ${st.CIO.n} complete`} /></div>
       <Card title="The 12 statements" sub="1 = Strongly disagree … 5 = Strongly agree. Scores are the mean of the six items on each scale.">
-        <table className="tbl stm"><thead><tr><th>#</th><th>Statement</th><th>n</th><th>Mean</th><th>SD</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>{st.rows.map((r, i) => <tr key={r.code}><td>{i + 1}</td><td>{r.text}</td><td>{r.n}</td><td>{r.mean}</td><td>{r.sd}</td>{r.dist.map((d, k) => <td key={k}>{d}</td>)}</tr>)}</tbody></table>
+        <table className="tbl stm"><thead><tr><th scope="col">#</th><th scope="col">Statement</th><th scope="col">n</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th></tr></thead><tbody>{st.rows.map((r, i) => <tr key={r.code}><td>{i + 1}</td><td>{r.text}</td><td>{r.n}</td><td>{r.mean}</td><td>{r.sd}</td>{r.dist.map((d, k) => <td key={k}>{d}</td>)}</tr>)}</tbody></table>
         <p className="muted small">Item codes ({st.rows.map((r) => r.code).join(", ")}) are in the downloads only.</p>
       </Card>
     </>
@@ -119,7 +119,7 @@ function Paradata({ list }) {
     <>
       <div className="stats"><Stat k="Save failures" v={p.saveFail} sub={`${p.withFail} participants`} /><Stat k="AI summaries written" v={p.aiDone} /><Stat k="AI failed" v={p.aiFailed} sub="answers were shown as a list" /><Stat k="AI text edited" v={p.aiEdited} /></div>
       <Card title="Each screen" sub="Median seconds, skips, taps on Next without a required answer (validation taps) and changes, summed over everyone.">
-        <table className="tbl"><thead><tr><th>Screen</th><th>Seen</th><th>Median s</th><th>Skips</th><th>Validation taps</th><th>Changes</th><th>Went back</th></tr></thead>
+        <table className="tbl"><thead><tr><th scope="col">Screen</th><th scope="col">Seen</th><th scope="col">Median s</th><th scope="col">Skips</th><th scope="col">Validation taps</th><th scope="col">Changes</th><th scope="col">Went back</th></tr></thead>
           <tbody>{p.rows.filter((r) => r.seen).map((r) => <tr key={r.id}><td>{r.id} {SCREEN_NAMES[r.id] || ""}</td><td>{r.seen}</td><td>{r.medianSec}</td><td>{r.skips}</td><td>{r.vtaps}</td><td>{r.changes}</td><td>{r.revisits}</td></tr>)}</tbody></table>
       </Card>
     </>
@@ -132,9 +132,9 @@ function People({ list, onDelete, canDelete }) {
   const sel = open && rows.find((r) => r.s.id === open);
   return (
     <div className="people">
-      <table className="tbl"><thead><tr><th>Started</th><th>Name</th><th>Event</th><th>Role</th><th>Device</th><th>Reached</th><th>Minutes</th></tr></thead><tbody>
-        {rows.map(({ s, w }) => <tr key={s.id} className={open === s.id ? "on" : ""} onClick={() => setOpen(s.id)} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setOpen(s.id); }}>
-          <td>{w.started.slice(0, 16).replace("T", " ")}</td><td>{w.name_final || w.name_first || "–"}</td><td>{w.event || "–"}</td><td>{w.role || "–"}</td><td>{w.device || "–"}</td><td>{w.submitted ? "Finished" : w.furthest}</td><td>{w.total_seconds ? Math.round(w.total_seconds / 6) / 10 : "–"}</td></tr>)}
+      <table className="tbl"><thead><tr><th scope="col">Started</th><th scope="col">Name</th><th scope="col">Event</th><th scope="col">Role</th><th scope="col">Device</th><th scope="col">Reached</th><th scope="col">Minutes</th></tr></thead><tbody>
+        {rows.map(({ s, w }) => <tr key={s.id} className={open === s.id ? "on" : ""} onClick={() => setOpen(s.id)}>
+          <td>{w.started.slice(0, 16).replace("T", " ")}</td><td><button type="button" className="rowbtn" aria-expanded={open === s.id} onClick={(e) => { e.stopPropagation(); setOpen(s.id); }}>{w.name_final || w.name_first || "No name yet"}</button></td><td>{w.event || "–"}</td><td>{w.role || "–"}</td><td>{w.device || "–"}</td><td>{w.submitted ? "Finished" : w.furthest}</td><td>{w.total_seconds ? Math.round(w.total_seconds / 6) / 10 : "–"}</td></tr>)}
       </tbody></table>
       {sel && (
         <aside className="sheet" aria-label="Participant">
@@ -174,10 +174,11 @@ export default function Dashboard({ user, sample, onSignOut }) {
   const remove = async (id) => { if (!sample) await deleteSession(id); setList((l) => l.filter((s) => s.id !== id)); };
   return (
     <div className="dash">
+      <a className="skip-link" href="#dash-main">Skip to the content</a>
       <header className="top"><div><h1>Imagine new ways and places for learning</h1><p className="muted small">Researcher dashboard{sample ? " · made-up data" : ""}</p></div>
         <div className="who"><span className="muted small">{user}</span><button className="btn ghost small" onClick={load}>Refresh</button><button className="btn ghost small" onClick={onSignOut}>Sign out</button></div></header>
       <nav className="tabs" aria-label="Sections">{TABS.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k} onClick={() => setTab(k)}>{l}</button>)}</nav>
-      <main>
+      <main id="dash-main" tabIndex={-1}>
         {err && <p className="err" role="alert">{err}</p>}
         {!list && !err && <p className="muted">Loading…</p>}
         {list && list.length === 0 && <p className="muted">Nobody has taken part yet.</p>}

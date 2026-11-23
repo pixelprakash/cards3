@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { topicOf } from "../flow/flow.js";
 import { fill, displayName } from "../state/model.js";

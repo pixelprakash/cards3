@@ -23,14 +23,17 @@ export function SessionProvider({ children }) {
 
   // keep a copy in this browser (short delay so typing is not slowed down)
   useEffect(() => {
-    const t = setTimeout(() => store.put(STORE, session), 250);
+    const t = setTimeout(() => store.put(STORE, session), 400);
     return () => clearTimeout(t);
   }, [session]);
 
-  const pendingNow = () => Object.keys(changed(flat(sRef.current), sent.current)).length > 0;
+  // Nothing is saved to the server until the participant has agreed to take part (the consent tick on S02).
+  const allowed = () => Boolean(sRef.current.consent?.ok);
+  const pendingNow = () => allowed() && Object.keys(changed(flat(sRef.current), sent.current)).length > 0;
 
   const flush = useCallback(async () => {
     if (busy.current) { again.current = true; return; }
+    if (!allowed()) return;
     const s = sRef.current;
     const map = flat(s);
     const set = changed(map, sent.current);
@@ -57,7 +60,7 @@ export function SessionProvider({ children }) {
 
   // saving follows every change, after a short pause
   // while saves are failing, the back-off timer decides when to try again (a new change must not reset it and make the app hammer the server)
-  useEffect(() => { if (fails.current === 0 && pendingNow()) flushLater(900); }, [session, flushLater]);
+  useEffect(() => { if (fails.current === 0 && pendingNow()) flushLater(1800); }, [session, flushLater]);
   useEffect(() => {
     const on = () => { fails.current = 0; flushLater(200); };   // the connection is back: try now
     const vis = () => { if (document.visibilityState === "visible") flushLater(200); };

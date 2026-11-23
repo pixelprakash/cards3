@@ -32,7 +32,7 @@ export default function PostcardScreen() {
       <p className="hint">{fill(POSTCARD.hint, session)}</p>
       <div className="pc-pair">
         <FrontCanvas front={front} label="The front of the postcard, made from your answers" />
-        <canvas ref={back} className="pc" role="img" aria-label="The back of the postcard" width="1500" height="1000" />
+        <canvas ref={back} className="pc" role="img" aria-label={`The back of the postcard. ${shown || "Your headline will appear here"}. From ${displayName(session)}, 2040. To Today.`} width="1500" height="1000" />
       </div>
       <label className="h2" htmlFor="hl">{POSTCARD.label}</label>
       <textarea id="hl" className="field" rows={2} maxLength={POSTCARD.max} value={a.headline} placeholder={POSTCARD.example}

@@ -1,4 +1,4 @@
-import Frame from "../components/Frame.jsx";
+import Frame, { useFrame } from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { OPENING } from "../content/screens.js";
 import { fill } from "../state/model.js";
@@ -20,9 +20,14 @@ export default function Opening() {
       <div className="chips tight">{OPENING.chips.map((c) => <button key={c} type="button" className="chip" onClick={() => chip(c)}>{c}</button>)}</div>
       <SparkCard spark={spark} />
       <div className="area">
-        <textarea className="field" rows={5} value={a.text} placeholder={OPENING.placeholder} aria-labelledby="q" onChange={(e) => set(e.target.value)} />
+        <OpeningBox value={a.text} onChange={set} />
         <SparkPill onClick={spark.show} />
       </div>
     </Frame>
   );
+}
+
+function OpeningBox({ value, onChange }) {
+  const { hint } = useFrame();
+  return <textarea className="field" rows={5} value={value} placeholder={OPENING.placeholder} aria-labelledby="q" aria-invalid={hint ? true : undefined} aria-describedby={hint ? "hintline" : undefined} onChange={(e) => onChange(e.target.value)} />;
 }

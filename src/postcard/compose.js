@@ -38,8 +38,19 @@ function multiply(ctx, img, x, y, w, h, strength) {
   c.fillStyle = "#fff"; c.fillRect(0, 0, t.width, t.height); c.globalAlpha = strength; c.drawImage(img, 0, 0, t.width, t.height);
   ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(t, Math.round(x), Math.round(y)); ctx.restore();
 }
+// Soft blur by drawing the layer small and then large again. This is much faster than a canvas blur filter on a phone,
+// and `ctx.filter` is missing in older Safari, so the result is the same everywhere.
+function softened(layer, blur) {
+  const k = Math.max(1, Math.round(blur / 2.2));
+  const w = Math.max(2, Math.round(layer.width / k)), h = Math.max(2, Math.round(layer.height / k));
+  const small = canvas(w, h), sc = small.getContext("2d");
+  sc.imageSmoothingQuality = "high"; sc.drawImage(layer, 0, 0, w, h);
+  const out = canvas(layer.width, layer.height), oc = out.getContext("2d");
+  oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = "high"; oc.drawImage(small, 0, 0, layer.width, layer.height);
+  return out;
+}
 function multiplyCanvas(ctx, layer, blur) {
-  ctx.save(); ctx.globalCompositeOperation = "multiply"; if (blur) ctx.filter = `blur(${blur}px)`; ctx.drawImage(layer, 0, 0); ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(blur ? softened(layer, blur) : layer, 0, 0); ctx.restore();
 }
 
 function arcText(ctx, text, cx, cy, r, size) {

@@ -33,7 +33,7 @@ export const Scene = ({ screen, n, tinted }) => (
 // A choice card: scene, label, optional second line, badge, tick when selected.
 export function ChoiceCard({ selected, faded, badge, label, sub, scene, onClick, role = "checkbox", children, name }) {
   return (
-    <button type="button" role={role} aria-checked={selected} className={`card${selected ? " on" : ""}${faded ? " faded" : ""}`} onClick={onClick} data-opt={name}>
+    <button type="button" role={role} aria-checked={selected} aria-disabled={faded || undefined} className={`card${selected ? " on" : ""}${faded ? " faded" : ""}`} onClick={onClick} data-opt={name}>
       {scene}
       <span className="card-text"><span className="card-label">{label}</span>{sub && <span className="card-sub">{sub}</span>}</span>
       {badge && <span className="badge">{badge}</span>}
@@ -46,7 +46,7 @@ export function ChoiceCard({ selected, faded, badge, label, sub, scene, onClick,
 export function Chip({ selected, faded, badge, children, onClick, onRemove, name }) {
   return (
     <span className={`chip-wrap${selected ? " on" : ""}${faded ? " faded" : ""}`}>
-      <button type="button" role="checkbox" aria-checked={!!selected} className={`chip${selected ? " on" : ""}`} onClick={onClick} data-opt={name}>
+      <button type="button" role="checkbox" aria-checked={!!selected} aria-disabled={faded || undefined} className={`chip${selected ? " on" : ""}`} onClick={onClick} data-opt={name}>
         {badge && <span className="chip-badge">{badge}</span>}{children}
       </button>
       {onRemove && <button type="button" className="chip-x" onClick={onRemove} aria-label={`Remove ${typeof children === "string" ? children : "this option"}`}><Cross size={14} /></button>}
@@ -89,3 +89,10 @@ export const Heading = ({ label, children, id = "q" }) => (
     <h1 id={id} className="q" tabIndex={-1}>{children}</h1>
   </div>
 );
+
+// An input that takes focus when it appears (used where the participant has just asked to type)
+export function AutoInput(props) {
+  const r = useRef(null);
+  useEffect(() => { r.current?.focus(); }, []);
+  return <input ref={r} {...props} />;
+}

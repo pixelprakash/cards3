@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import Frame from "../components/Frame.jsx";
+import Frame, { useFrame } from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { CHOICE, TOPICS } from "../content/screens.js";
 import { fill, shuffled } from "../state/model.js";
@@ -33,6 +33,12 @@ export function chosenGroups(session) {
   return a.sel.map((c) => (c === "OWN" ? a.own : cfg.options.find((o) => o.code === c)?.label)).filter(Boolean);
 }
 
+// The group of options; when Next is tapped without an answer it is marked invalid and linked to the hint line
+function Cards({ single, children }) {
+  const { hint } = useFrame();
+  return <div className="cards" role={single ? "radiogroup" : "group"} aria-labelledby="q" aria-invalid={hint ? true : undefined} aria-describedby={hint ? "hintline" : undefined}>{children}</div>;
+}
+
 export default function Choice({ id }) {
   const cfg = CHOICE[id];
   const { session, setA, track } = useSession();
@@ -58,7 +64,7 @@ export default function Choice({ id }) {
       <Heading label={topic?.label}>{fill(cfg.q, session)}</Heading>
       <p className="hint">{hint}</p>
       {chose && chose.length > 0 && <p className="youchose">You chose: {chose.join(" · ")}</p>}
-      <div className="cards" role={cfg.kind === "single" ? "radiogroup" : "group"} aria-labelledby="q">
+      <Cards single={cfg.kind === "single"}>
         {order.map((code) => {
           const o = byCode[code];
           const sel = ans.sel.includes(code);
@@ -85,7 +91,7 @@ export default function Choice({ id }) {
           </div>
         )}
         {!cfg.noOwn && !ownOn && <StoneAdd variant="card" label={cfg.own} onAdd={add} />}
-      </div>
+      </Cards>
       <Note text={msg} />
     </Frame>
   );

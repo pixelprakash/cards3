@@ -3,7 +3,7 @@ import Frame from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { TENSIONS } from "../content/screens.js";
 import { fill } from "../state/model.js";
-import { Chip, Heading, Note, Stone } from "../components/ui.jsx";
+import { AutoInput, Chip, Heading, Note, Stone } from "../components/ui.jsx";
 import { useOrder } from "./Choice.jsx";
 import Seesaw from "./Seesaw.jsx";
 
@@ -52,7 +52,7 @@ export default function Tensions() {
       </div>
       {adding && (
         <div className="own-pair">
-          <input className="field" maxLength={25} value={x} onChange={(e) => setX(e.target.value)} aria-label="First side" autoFocus />
+          <AutoInput className="field" maxLength={25} value={x} onChange={(e) => setX(e.target.value)} aria-label="First side" />
           <span aria-hidden="true">↔</span>
           <input className="field" maxLength={25} value={y} onChange={(e) => setY(e.target.value)} aria-label="Second side" onKeyDown={(e) => { if (e.key === "Enter") addOwn(); }} />
           <button type="button" className="add-btn" onClick={addOwn}>Add</button>

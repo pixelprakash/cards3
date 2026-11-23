@@ -77,7 +77,7 @@ export default function Alive() {
         <h1 id="q" className="q big" tabIndex={-1}>{fill(ALIVE.heading, session)}</h1>
         <p className="lead">{ALIVE.line}</p>
         <div className={`flipper${flip ? " front" : ""}`}>
-          <canvas ref={back} className="pc side-back" role="img" aria-label="The back of the postcard" width="1500" height="1000" aria-hidden={flip} />
+          <canvas ref={back} className="pc side-back" role="img" aria-label={`The back of the postcard. ${headline}. From ${name}, 2040. To Today.`} width="1500" height="1000" aria-hidden={flip} />
           <div className="side-front" aria-hidden={!flip}><FrontCanvas front={front} label="The front of the postcard, made from your answers" /></div>
         </div>
         <p><button type="button" className="linklike" onClick={() => setFlip((f) => !f)}><Turn size={14} /> Turn over</button></p>
