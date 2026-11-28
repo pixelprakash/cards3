@@ -1,6 +1,7 @@
 // Screen order, topics and the progress line (spec sections 2 and 7).
 import { ORDER, DETAIL_SCREENS, TOPICS, STAGES, THEMES } from "../content/screens.js";
 import { aa } from "./contrast.js";
+import { LANDMARKS } from "../art/scene.js";
 
 export const idx = (id) => ORDER.indexOf(id);
 export const topicOf = (id) => TOPICS.find((t) => t.screens.includes(id)) || null;
@@ -70,5 +71,17 @@ const raw = (id) => {
 // main colour, second colour, and the main colour made darker if text in it would fail AA on white
 export const themeOf = (id) => { const t = raw(id); return { ...t, text: aa(t.main) }; };
 
-// The painting file of a screen. The postcard screen has none of its own: its topic uses the launch painting (the sun).
-export const paintingOf = (screenId) => (screenId === "S40" ? "/img/launch.webp" : `/img/paintings/${screenId}.webp`);
+// Which place in the visual world a screen shows
+const SCREEN_SCENE = { S01: "launch", S02: "consent", S03: "name", S17: "halfway", S20: "cred", S36: "about", S37: "about", S38: "meet", S39: "look", S40: "postcard", S42: "alive", S43: "study" };
+export const sceneFor = (screenId) => SCREEN_SCENE[screenId] || topicOf(screenId)?.id || "name";
+
+// The topics whose landmark now stands in the participant's world: those they have been to and moved past.
+// (A detail topic they never opened adds nothing.) The landmark is the same whatever was answered.
+export function landmarks(session) {
+  const at = reached(session);
+  return LANDMARKS.filter((tid) => {
+    const t = TOPICS.find((x) => x.id === tid);
+    if (!t || (t.detail && !detailOn(session))) return false;
+    return at > Math.max(...t.screens.map(idx));
+  });
+}

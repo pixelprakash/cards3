@@ -1,8 +1,9 @@
+import World from "../components/World.jsx";
 // S45: offline or save failed. The painting turns misty. No red. "Try again" sends the saved answers.
 export default function OfflineCard({ onRetry, onKeepGoing }) {
   return (
     <section className="screen offline" style={{ "--share": 0.33 }} aria-labelledby="q">
-      <div className="hero mist"><img src="/img/paintings/S45.webp" alt="Watercolour painting: grey hills in mist" width="1000" height="1000" /></div>
+      <div className="hero"><World scene="offline" /></div>
       <div className="body">
         <div className="qhead"><h1 id="q" className="q" tabIndex={-1}>You're offline</h1></div>
         <p className="muted">Your answers are safe on this device. They will be sent when the connection returns.</p>

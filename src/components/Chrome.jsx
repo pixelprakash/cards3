@@ -4,7 +4,9 @@ import { useSession } from "../state/SessionContext.jsx";
 import { canOpen, themeOf } from "../flow/flow.js";
 import { ORDER } from "../content/screens.js";
 import { displayName } from "../state/model.js";
-import { LeftPanel, ProgressLine, SaveDot, TopicsDrawer } from "./Panels.jsx";
+import { ProgressLine, SaveDot, TopicsDrawer } from "./Panels.jsx";
+import WorldPane from "./WorldPane.jsx";
+import { useWide } from "../hooks.js";
 import Dialog from "./Dialog.jsx";
 import { About } from "../screens/About.jsx";
 import { SCREENS, warmUp } from "../screens/index.jsx";
@@ -20,6 +22,7 @@ function Inner() {
   const [topics, setTopics] = useState(false);
   const [about, setAbout] = useState(false);
   const [keepGoing, setKeepGoing] = useState(false);
+  const wide = useWide();
   useEffect(() => { if (failures === 0) setKeepGoing(false); }, [failures]);
   const head = useRef(null);
   useEffect(() => { warmUp(); }, []);
@@ -33,9 +36,9 @@ function Inner() {
   // every screen has its own page title (WCAG 2.4.2): the question, then the study name. Screens load in the background,
   // so the title follows the heading as it appears.
   useEffect(() => {
-    const site = "Imagine new ways and places for learning";
+    const site = "Futures of Learning";
     let raf = 0;
-    const set = () => { raf = 0; const h = document.getElementById("q")?.textContent?.trim(); document.title = h && h !== site ? `${h.slice(0, 90)} · ${site}` : site; };
+    const set = () => { raf = 0; const h = document.getElementById("q")?.textContent?.trim(); document.title = h && h !== site ? `${h.slice(0, 90)} · ${site}` : `${site} | A speculative design space`; };
     const on = () => { if (!raf) raf = requestAnimationFrame(set); };
     on();
     const root = document.getElementById("root");
@@ -54,7 +57,7 @@ function Inner() {
   return (
     <div className={`app${bare ? " bare" : ""}${id === "S01" ? " landing" : ""}`} style={{ "--t1": th.main, "--t2": th.second, "--t1t": th.text }}>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("main"); m?.focus(); document.getElementById("q")?.focus(); }}>Skip to the question</a>
-      {!bare && <LeftPanel id={id} />}
+      {wide && id !== "S01" && <WorldPane id={offline ? "S45" : id} nav={!bare} />}
       <main className="main" id="main" tabIndex={-1}>
         {!bare && (
           <header className="chrome" ref={head}>
@@ -68,7 +71,7 @@ function Inner() {
             <ProgressLine id={id} />
           </header>
         )}
-        {bare && (id === "S01" || id === "S02" || id === "S03") && (
+        {(id === "S01" || id === "S02" || id === "S03") && (
           <button type="button" className="round-btn corner" onClick={() => setAbout(true)} aria-label="Help" aria-haspopup="dialog">?</button>
         )}
         {offline ? <OfflineCard onRetry={flush} onKeepGoing={() => setKeepGoing(true)} /> : <Suspense fallback={<div className="screen" aria-busy="true" />}><Screen id={id} openAbout={() => setAbout(true)} /></Suspense>}

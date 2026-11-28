@@ -24,8 +24,8 @@ export async function downloadXlsx(sessions) {
   const t = table(sessions), o = overview(sessions);
   const wideRows = [t.cols, ...t.rows.map((r) => t.cols.map((c) => { const v = r[c]; return typeof v === "string" ? safeCell(v) : v; }))];
   const longRows = [["session_id", "event", "field", "label", "value"], ...long(sessions).map((r) => [r.session_id, r.event, r.field, labelOf(r.field), typeof r.value === "string" ? safeCell(r.value) : r.value])];
-  const info = [["Imagine new ways and places for learning: export"], ["Exported", new Date().toISOString()], ["Participants started", o.started], ["Submitted", o.submitted],
+  const info = [["Futures of Learning: export"], ["Exported", new Date().toISOString()], ["Participants started", o.started], ["Submitted", o.submitted],
     ["Participants sheet", "One row per participant, with the answer codes from the design spec (for example GOV_Q1, TOK_P, TRD_OPEN_lean) and paradata (t_ = seconds on a screen, skips_, vtaps_ = taps on Next without a required answer, changes_)."],
     ["Answers sheet", "One row per answer that has a value."], ["Emails", "Emails are kept apart and are not in this file."]];
-  save(buildXlsx([{ name: "Read me", rows: info, widths: [28, 100] }, { name: "Participants", rows: wideRows }, { name: "Answers", rows: longRows, widths: [16, 14, 22, 60, 60] }]), `imagine-study-${day()}.xlsx`);
+  save(buildXlsx([{ name: "Read me", rows: info, widths: [28, 100] }, { name: "Participants", rows: wideRows }, { name: "Answers", rows: longRows, widths: [16, 14, 22, 60, 60] }]), `futures-of-learning-${day()}.xlsx`);
 }

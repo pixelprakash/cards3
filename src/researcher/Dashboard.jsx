@@ -175,7 +175,7 @@ export default function Dashboard({ user, sample, onSignOut }) {
   return (
     <div className="dash">
       <a className="skip-link" href="#dash-main">Skip to the content</a>
-      <header className="top"><div><h1>Imagine new ways and places for learning</h1><p className="muted small">Researcher dashboard{sample ? " · made-up data" : ""}</p></div>
+      <header className="top"><div><h1>Futures of Learning</h1><p className="muted small">Researcher dashboard{sample ? " · made-up data" : ""}</p></div>
         <div className="who"><span className="muted small">{user}</span><button className="btn ghost small" onClick={load}>Refresh</button><button className="btn ghost small" onClick={onSignOut}>Sign out</button></div></header>
       <nav className="tabs" aria-label="Sections">{TABS.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k} onClick={() => setTab(k)}>{l}</button>)}</nav>
       <main id="dash-main" tabIndex={-1}>

@@ -2,18 +2,13 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
-import { nextOf, prevOf, topicOf, stageOf } from "../flow/flow.js";
+import { nextOf, prevOf, topicOf, stageOf, sceneFor, landmarks } from "../flow/flow.js";
+import World from "./World.jsx";
+import { useFreshLandmarks, useWide } from "../hooks.js";
 import { check, REQUIRED_SCREENS } from "../flow/required.js";
 import { BAND, TOPICS } from "../content/screens.js";
 import { fill, displayName } from "../state/model.js";
 import { useReducedMotion } from "./ui.jsx";
-
-const MOTIF = {
-  start: "soft hills and a river under a rising sun", gov: "a round table with people", mem: "an open doorway", people: "a tree with people under it",
-  org: "steps of blocks", spaces: "a house, a workshop and a tree", ped: "a lamp over an open book", dis: "three circles that overlap",
-  show: "an easel with a ribbon", work: "a water wheel", tech: "a network of lights over a person", time: "a path under three suns",
-  else: "a seedling", act: "jars, pillars, one tree, a seesaw and a spring", life: "a river landscape at dusk",
-};
 
 export const FrameCtx = createContext(null);
 export const useFrame = () => useContext(FrameCtx);
@@ -21,13 +16,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Play a CSS animation again without re-creating the element (so typing and focus are not lost)
 function retrigger(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
-export function paintingAlt(id) {
-  const t = topicOf(id);
-  const m = MOTIF[t?.theme] ?? MOTIF.start;
-  return `Watercolour painting: ${m}`;
-}
-
-function Band({ id, light, arrival }) {
+function Band({ id, done }) {
+  const fresh = useFreshLandmarks(done, id);
   const el = useRef(null);
   const reduce = useReducedMotion();
   // The band collapses to 64 px as the page is scrolled (spec 5.1). It stays pinned under the top bar.
@@ -54,9 +44,7 @@ function Band({ id, light, arrival }) {
   }, [id]);
   return (
     <div className="band" ref={el}>
-      <img src={`/img/paintings/${id}.webp`} alt={paintingAlt(id)} width="1000" height="1000" fetchPriority="high" decoding="async" />
-      {light && !reduce && <span className="warm-light" aria-hidden="true" />}
-      {arrival && <p className="arrival" role="status">{arrival}</p>}
+      <World key={sceneFor(id)} scene={sceneFor(id)} done={done} fresh={fresh} />
     </div>
   );
 }
@@ -68,6 +56,7 @@ export default function Frame({
   const navigate = useNavigate();
   const { state } = useLocation();
   const reduce = useReducedMotion();
+  const wide = useWide();
   const [hint, setHint] = useState("");
   const btn = useRef(null), bodyEl = useRef(null);
   const [light, setLight] = useState(false);
@@ -99,15 +88,6 @@ export default function Frame({
     const vis = () => { if (document.visibilityState === "hidden") stop(); else if (!live) { start = performance.now(); live = true; } };
     document.addEventListener("visibilitychange", vis);
     return () => { document.removeEventListener("visibilitychange", vis); stop(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  // fetch the next screen's painting quietly, so it is on show when the participant presses Next
-  useEffect(() => {
-    const to = nextOf(session, id);
-    if (!to || to === "S40") return;
-    const t = setTimeout(() => { const i = new Image(); i.decoding = "async"; i.src = `/img/paintings/${to}.webp`; }, 700);
-    return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -152,8 +132,10 @@ export default function Frame({
   const ctx = { next, skip, back, go, setHint, hint };
   return (
     <FrameCtx.Provider value={ctx}>
-      <section className={`screen ${noBand ? "noband" : ""} ${bodyClass}`} style={{ "--share": BAND[band] }} data-screen={id} aria-labelledby="q" key={id}>
-        {!noBand && <Band id={id} light={light} arrival={arrival} />}
+      <section className={`screen ${noBand || wide ? "noband" : ""} ${bodyClass}`} style={{ "--share": BAND[band] }} data-screen={id} aria-labelledby="q" key={id}>
+        {!noBand && !wide && <Band id={id} done={landmarks(session)} />}
+        {light && !reduce && <span className="warm-light" aria-hidden="true" />}
+        {arrival && <p className="arrival" role="status">{arrival}</p>}
         <div className="body" ref={bodyEl}>{children}</div>
         {footer && (
           <footer className="foot">
@@ -163,7 +145,7 @@ export default function Frame({
               <span className="foot-right">
                 {extraRight}
                 {optional && <button type="button" className="skip" onClick={skip}>Skip</button>}
-                <button type="button" ref={btn} className="btn primary" onClick={next}>{primary}</button>
+                <button type="button" ref={btn} className="btn primary go" onClick={next}>{primary}<span className="arrow" aria-hidden="true">→</span></button>
               </span>
             </div>
           </footer>

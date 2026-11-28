@@ -6,7 +6,7 @@ import { unzipSync } from "fflate";
 import * as C from "../src/content/screens.js";
 import { addOwn, toggle, empty, badgeFor, columns } from "../src/flow/choice.js";
 import { check, missingRequired } from "../src/flow/required.js";
-import { visible, progress, nextOf, prevOf, canOpen, topicOf } from "../src/flow/flow.js";
+import { visible, progress, nextOf, prevOf, canOpen, topicOf, sceneFor, landmarks } from "../src/flow/flow.js";
 import { newSession, repair, shuffled } from "../src/state/model.js";
 import { sanitisePatch, merge } from "../api/_record.js";
 import { wide, table, long } from "../src/researcher/data.js";
@@ -17,6 +17,8 @@ import { buildXlsx } from "../src/researcher/xlsx.js";
 import { resolve } from "../src/postcard/compose.js";
 import { ratio, aa } from "../src/flow/contrast.js";
 import { facts } from "../src/summary/facts.js";
+import { ALT, LANDMARKS, sceneSVG, iconSVG } from "../src/art/scene.js";
+import { STUDY } from "../src/content/landing.js";
 
 let n = 0;
 const pending = [];
@@ -26,9 +28,33 @@ const t = (name, fn) => {
 };
 
 // ---------- the pack ----------
-t("every choice option has a painted scene, and every painting exists", () => {
+t("every choice option has a painted scene", () => {
   for (const [id, cfg] of Object.entries(C.CHOICE)) for (const o of cfg.options) assert.ok(existsSync(`public/img/scenes/${id}/${String(o.img).padStart(2, "0")}.webp`), `${id} scene ${o.img}`);
-  for (const id of [...C.ORDER, "S43", "S45", "S46", "S47"]) if (id !== "S40") assert.ok(existsSync(`public/img/paintings/${id}.webp`), `painting ${id}`);
+});
+t("every screen has a place in the visual world, with a text description (spec 15)", () => {
+  for (const id of [...C.ORDER, "S43"]) {
+    const scene = sceneFor(id); assert.ok(ALT[scene], `no description for ${id} (${scene})`);
+    const svg = sceneSVG(scene, { uid: "t", done: LANDMARKS }); assert.ok(svg.startsWith("<svg") && svg.length > 4000, id);
+    assert.ok(!svg.includes("NaN") && !svg.includes("undefined"), `bad drawing for ${id}`);
+  }
+  for (const t_ of C.TOPICS) assert.ok(iconSVG(t_.id, { uid: "t" }).includes("<svg"));
+});
+t("gradient ids are unique when several places share a page", () => {
+  const all = sceneSVG("gov", { uid: "a" }) + sceneSVG("gov", { uid: "b" });
+  const ids = [...all.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); assert.equal(new Set(ids).size, ids.length);
+});
+t("a topic's landmark appears only after the participant has moved past it, and never depends on the answer", () => {
+  const s = newSession(); s.furthest = "S08"; assert.deepEqual(landmarks(s), ["gov"]);
+  s.furthest = "S30"; assert.ok(!landmarks(s).includes("dis"), "a detail topic that was never opened adds nothing");
+  s.a = { S06: { sel: ["ALL"] } }; const x = JSON.stringify(landmarks(s)); s.a = { S06: { sel: ["LEAD"] } }; assert.equal(JSON.stringify(landmarks(s)), x);
+});
+t("the launch art keeps its fixed composition: no people and no buildings", () => {
+  const svg = sceneSVG("launch", { uid: "l" }); assert.ok(!svg.includes("M-14 0C-13-26"), "a person"); assert.ok(!svg.includes("M-60-68L0-122"), "a house");
+});
+t("the landing page does not show the sentence that names the IDEA scale (it is held until the end)", () => {
+  const view = readFileSync("src/screens/LandingView.jsx", "utf8"); assert.ok(!view.includes("STUDY.full"));
+  const html = readFileSync("index.html", "utf8"); assert.ok(!/IDEA scale|Educational Alternatives/i.test(html));
+  assert.ok(!/IDEA|Alternativ/i.test(STUDY.neutral)); assert.ok(/IDEA scale/.test(STUDY.full));
 });
 t("option counts match the option scene folders in the pack", () => {
   for (const d of readdirSync("files/04_Option_scenes")) {

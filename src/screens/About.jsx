@@ -1,13 +1,24 @@
-import { ABOUT } from "../content/screens.js";
+import { STUDY } from "../content/landing.js";
+import { useSession } from "../state/SessionContext.jsx";
+import World from "../components/World.jsx";
 
-// S43: About this study. Opens from the Help button. The footer pages are merged here. No withdrawal section, no code box.
+// S43: About this study, opened from the Help button. The full study paragraph is shown only to someone who has finished
+// (see the research note in content/landing.js). No withdrawal section and no code box (batch item 22).
 export function About({ onClose }) {
+  const { session } = useSession();
+  const finished = Boolean(session.submittedAt);
   return (
     <div className="about">
-      <div className="about-band"><img src="/img/paintings/S43.webp" alt="Watercolour painting: soft grey-blue hills" width="1000" height="1000" /></div>
+      <div className="about-band"><World scene="study" /></div>
       <div className="about-body">
         <h2 className="q">About this study</h2>
-        {ABOUT.map((s) => <section key={s.h}><h3>{s.h}</h3><p className="muted">{s.p}</p></section>)}
+        <section><h3>The study</h3><p className="muted">{finished ? STUDY.full : STUDY.neutral}</p></section>
+        <section>
+          <h3>Who is behind it</h3>
+          <p className="muted">{STUDY.department}</p>
+          <ul className="team">{STUDY.team.map((t) => <li key={t.name}>{t.name}{t.role ? `, ${t.role}` : ""}</li>)}</ul>
+        </section>
+        <section><h3>AI and your answers</h3><p className="muted">An AI tool turns your choices into a short description of your learning space. Your answers will be used only for this study.</p></section>
       </div>
       <div className="sheet-foot"><button type="button" className="btn primary" onClick={onClose}>Close</button></div>
     </div>

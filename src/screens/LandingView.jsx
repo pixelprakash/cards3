@@ -1,0 +1,97 @@
+// The landing page, as plain markup with no browser-only code, so it can also be written into index.html at build time
+// (search engines and first paint see the real words before any JavaScript runs). Wording: src/content/landing.js.
+import { BRAND, INQUIRY, QUOTE, STUDY } from "../content/landing.js";
+import World, { BrandMark, PlaceIcon } from "../components/World.jsx";
+
+const Arrow = () => (
+  <span className="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+);
+export const BeginButton = ({ onClick, label = BRAND.begin }) => (
+  <button type="button" className="btn lime begin" onClick={onClick}>{label}<Arrow /></button>
+);
+
+// `prebuilt` is the copy written into index.html: it leaves out the picture far down the page (the app draws it).
+export default function LandingView({ welcome, onBegin, onContinue, onStartNew, onAbout, prebuilt = false }) {
+  return (
+    <div className="screen landing-page">
+      <section className="hero-screen" aria-labelledby="q">
+        <World scene="launch" uid="hero" className="hero-art" />
+        <div className="hero-top"><BrandMark light /></div>
+        <div className="hero-copy">
+          {welcome ? (
+            <>
+              <p className="eyebrow">{BRAND.name}</p>
+              <h1 id="q" className="hero-title welcome" tabIndex={-1}>Welcome back to <em>{welcome.name}</em></h1>
+              <p className="hero-lead">You stopped at: {welcome.stopped}.</p>
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">{BRAND.eyebrow}</p>
+              <h1 id="q" className="hero-title" tabIndex={-1}>Futures of <em>Learning</em></h1>
+              <p className="hero-lead">{BRAND.tagline}</p>
+            </>
+          )}
+        </div>
+        <div className="hero-cta">
+          {welcome ? (
+            <>
+              <BeginButton onClick={onContinue} label="Continue" />
+              <button type="button" className="pill-link" onClick={onStartNew}>Start a new one instead</button>
+            </>
+          ) : (
+            <>
+              <BeginButton onClick={onBegin} />
+              <p className="pill-note">{BRAND.time}</p>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="band-inquiry" aria-labelledby="inq">
+        <div className="wrap">
+          <p className="kicker">{INQUIRY.kicker}</p>
+          <div className="inquiry-grid">
+            <h2 id="inq" className="statement">{INQUIRY.line} <em>{INQUIRY.accent}</em></h2>
+            <div className="stamps" aria-hidden="true">
+              {["mem", "people", "opening"].map((p) => <span className="stamp" key={p}>{!prebuilt && <PlaceIcon scene={p} />}<i /></span>)}
+              <span className="stamp blank"><span /><i /></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="band-study" aria-labelledby="study">
+        <div className="wrap study-grid">
+        <div className="study-intro">
+          <h2 id="study" className="section-title">{STUDY.title}</h2>
+          <p className="section-lead">{STUDY.neutral}</p>
+        </div>
+        <div className="study-people">
+          <p className="dept">{STUDY.department}</p>
+          <ul>{STUDY.team.map((t) => <li key={t.name}><span className="who-name">{t.name}</span>{t.role && <span className="who-role">{t.role}</span>}</li>)}</ul>
+        </div>
+        </div>
+      </section>
+
+      <section className="band-quote" aria-label="Quote">
+        <figure className="wrap">
+          <blockquote><p>“{QUOTE.text}”</p></blockquote>
+          <figcaption><b>{QUOTE.by}</b>, {QUOTE.role}</figcaption>
+        </figure>
+      </section>
+
+      <section className="band-final" aria-label={BRAND.begin}>
+        {!prebuilt && <World scene="opening" uid="final" className="final-art" decorative />}
+        <div className="final-cta">
+          {welcome ? <BeginButton onClick={onContinue} label="Continue" /> : <BeginButton onClick={onBegin} />}
+          {!welcome && <p className="pill-note">{BRAND.time}</p>}
+        </div>
+      </section>
+
+      <footer className="site-foot">
+        <p><b>{BRAND.name}</b><br />{STUDY.department}</p>
+        <button type="button" className="foot-link" onClick={onAbout}>About this study</button>
+      </footer>
+    </div>
+  );
+}

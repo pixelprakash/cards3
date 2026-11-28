@@ -4,6 +4,9 @@ import { useSession } from "../state/SessionContext.jsx";
 import { CHOICE, HALFWAY, SENTENCES } from "../content/screens.js";
 import { fill } from "../state/model.js";
 import { Tick } from "../components/ui.jsx";
+import World from "../components/World.jsx";
+import { landmarks } from "../flow/flow.js";
+import { useWide } from "../hooks.js";
 
 const own = (a) => a?.own || "";
 const low = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);   // an own answer in the middle of a sentence
@@ -29,6 +32,7 @@ export function summaryLines(s) {
 export default function Halfway() {
   const { session, setA, reach, flush } = useSession();
   const navigate = useNavigate();
+  const wide = useWide();
   const detail = () => { setA("S17", { path: "DETAIL" }); reach("S18"); flush(); navigate("/s/S18", { state: { fwd: true } }); };
   const lines = summaryLines(session);
   return (
@@ -36,7 +40,7 @@ export default function Halfway() {
       <p className="badge-out"><Tick size={14} strokeWidth={3} /> {HALFWAY.badge}</p>
       <h1 id="q" className="q big" tabIndex={-1}>{fill(HALFWAY.heading, session)}</h1>
       <p className="lead">{HALFWAY.line}</p>
-      <img className="halfway-art" src="/img/paintings/S17.webp" alt="Watercolour painting: layered hills and a river" width="1000" height="1000" />
+      {!wide && <World scene="halfway" done={landmarks(session)} fresh={landmarks(session)} className="halfway-art" />}
       <ul className="bullets">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
       <p className="muted">{HALFWAY.ask}</p>
       <button type="button" className="btn ghost wide" onClick={detail}>{HALFWAY.detail}</button>

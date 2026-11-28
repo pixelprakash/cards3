@@ -13,7 +13,7 @@ export const useReducedMotion = () => {
 export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
 // ---- Icons (decorative; the button carries the label) ----
-const sv = (p) => ({ width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false, ...p });
+const sv = ({ size = 20, ...p }) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false, ...p });
 export const Tick = (p) => <svg {...sv(p)}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 export const Cross = (p) => <svg {...sv(p)}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const Pencil = (p) => <svg {...sv(p)}><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 7l3 3" /></svg>;
@@ -26,8 +26,8 @@ export const Stone = ({ size = 26, ...p }) => (
   </svg>
 );
 
-export const Scene = ({ screen, n, tinted }) => (
-  <img className={`scene${tinted ? " tinted" : ""}`} src={`/img/scenes/${screen}/${String(n).padStart(2, "0")}.webp`} alt="" width="54" height="54" loading="lazy" decoding="async" />
+export const Scene = ({ screen, n }) => (
+  <span className="tile"><img className="scene" src={`/img/scenes/${screen}/${String(n).padStart(2, "0")}.webp`} alt="" width="54" height="54" loading="lazy" decoding="async" /></span>
 );
 
 // A choice card: scene, label, optional second line, badge, tick when selected.

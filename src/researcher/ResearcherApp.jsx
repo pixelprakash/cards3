@@ -17,7 +17,7 @@ function SignIn({ onDone }) {
     <main className="signin">
       <form onSubmit={go}>
         <h1>Researcher dashboard</h1>
-        <p className="muted">Imagine new ways and places for learning</p>
+        <p className="muted">Futures of Learning</p>
         <label>User ID<input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" /></label>
         <label>Password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
         {msg && <p className="err" role="alert">{msg}</p>}

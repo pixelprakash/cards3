@@ -8,7 +8,7 @@ export const PROMPT_VERSION = "P1";
 // ---------- Topics (colour pair, motif, everyday title, grey academic label) ----------
 // `screens` are the screen ids of the topic. Progress fills by topic (spec 7).
 export const THEMES = {
-  start:    { main: "#B03A0B", second: "#F3CDB4" },
+  start:    { main: "#2440C8", second: "#CBD6FF" },
   gov:      { main: "#C2603A", second: "#F2B78A" },
   mem:      { main: "#2F5D7C", second: "#A9CCE0" },
   people:   { main: "#4F7A55", second: "#B9D6A2" },
@@ -391,13 +391,6 @@ export const POSTCARD = {
 export const ALIVE = {
   heading: "{name} is alive!", line: "Thank you for imagining it. May it find its way into the world.",
 };
-
-// S43 About this study: placeholders until the research team supplies the final text (the pack marks these as theirs).
-export const ABOUT = [
-  { h: "The study", p: "[Study purpose, team, partner logos and ethics approval number — added by the research team]" },
-  { h: "AI and your answers", p: "An AI tool turns your choices into a short description of your learning space. [Provider and data handling — added by the research team]" },
-  { h: "Contact", p: "[Study email — added by the research team]" },
-];
 
 // Short everyday sentences for the Halfway summary (no AI, spec S17) and for the fallback list if the AI fails.
 export const SENTENCES = {

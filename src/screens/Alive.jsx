@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "../state/SessionContext.jsx";
-import { ALIVE, POSTCARD } from "../content/screens.js";
+import { ALIVE } from "../content/screens.js";
+import { BRAND, STUDY } from "../content/landing.js";
+import World from "../components/World.jsx";
+import { landmarks } from "../flow/flow.js";
+import { useWide } from "../hooks.js";
 import { fill, displayName } from "../state/model.js";
 import { FrontCanvas, usePostcard } from "../postcard/PostcardView.jsx";
 import { jpeg, sheetPng, W, H } from "../postcard/compose.js";
@@ -9,12 +13,11 @@ import { Turn, useReducedMotion } from "../components/ui.jsx";
 import Dialog from "../components/Dialog.jsx";
 import { fallbackHeadline } from "./PostcardScreen.jsx";
 
-const LIGHTS = Array.from({ length: 14 }, (_, i) => ({ x: 6 + ((i * 37) % 88), y: 12 + ((i * 53) % 60), d: i * 0.08 }));
-
 // S42: [Name] is alive! The end. S41 is merged in. No participant code, no withdrawal. An internal session id is kept, never shown.
 export default function Alive() {
   const { session, update, flush } = useSession();
   const reduce = useReducedMotion();
+  const wide = useWide();
   const name = displayName(session);
   const headline = session.a.S40?.headlineUsed || session.a.S40?.headline?.trim() || fallbackHeadline(session);
   const { back, front } = usePostcard(session, headline);
@@ -60,19 +63,14 @@ export default function Alive() {
   const invite = async () => {
     update((p) => ({ ...p, end: { ...p.end, invite: 1 } })); flush();
     const url = `${location.origin}${location.pathname}${session.event ? `?e=${encodeURIComponent(session.event)}` : ""}`;
-    const data = { title: "Imagine new ways and places for learning", text: "A speculative design space for new learning models in higher education.", url };
+    const data = { title: BRAND.name, text: BRAND.summary, url };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e?.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(url); setShareMsg("Link copied."); } catch { setShareMsg(url); }
   };
 
   return (
-    <section className={`screen alive ${phase}`} style={{ "--share": 0.33 }} aria-labelledby="q">
-      <div>
-        <div className="hero">
-          <img src="/img/paintings/S42.webp" alt="Watercolour painting: a river village at dusk, with small lights coming on" width="1000" height="1000" />
-          <div className="lights" aria-hidden="true">{LIGHTS.map((l, i) => <i key={i} style={{ left: `${l.x}%`, top: `${l.y}%`, animationDelay: reduce ? "0s" : `${l.d}s` }} />)}</div>
-        </div>
-      </div>
+    <section className={`screen alive ${phase}`} style={{ "--share": 0.4 }} aria-labelledby="q">
+      {!wide && <div className="hero"><World scene="alive" done={landmarks(session)} /></div>}
       <div className={`body alive-body${phase === "done" ? " show" : ""}`}>
         <h1 id="q" className="q big" tabIndex={-1}>{fill(ALIVE.heading, session)}</h1>
         <p className="lead">{ALIVE.line}</p>
@@ -100,6 +98,11 @@ export default function Alive() {
           )}
           {shareMsg && <p className="note" role="status">{shareMsg}</p>}
         </div>
+        <section className="alive-study" aria-labelledby="alive-study">
+          <h2 id="alive-study" className="h2">{STUDY.title}</h2>
+          <p className="muted">{STUDY.full}</p>
+          <p className="alive-team"><b>{STUDY.department}</b><br />{STUDY.team.map((t) => (t.role ? `${t.name}, ${t.role}` : t.name)).join(" · ")}</p>
+        </section>
       </div>
       <Dialog open={sheet} onClose={() => setSheet(false)} label="Download postcard" className="small-sheet">
         <div className="dl">

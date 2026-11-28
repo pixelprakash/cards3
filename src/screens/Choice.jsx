@@ -34,9 +34,9 @@ export function chosenGroups(session) {
 }
 
 // The group of options; when Next is tapped without an answer it is marked invalid and linked to the hint line
-function Cards({ single, children }) {
+function Cards({ single, one, children }) {
   const { hint } = useFrame();
-  return <div className="cards" role={single ? "radiogroup" : "group"} aria-labelledby="q" aria-invalid={hint ? true : undefined} aria-describedby={hint ? "hintline" : undefined}>{children}</div>;
+  return <div className={`cards${one ? " one" : ""}`} role={single ? "radiogroup" : "group"} aria-labelledby="q" aria-invalid={hint ? true : undefined} aria-describedby={hint ? "hintline" : undefined}>{children}</div>;
 }
 
 export default function Choice({ id }) {
@@ -64,7 +64,7 @@ export default function Choice({ id }) {
       <Heading label={topic?.label}>{fill(cfg.q, session)}</Heading>
       <p className="hint">{hint}</p>
       {chose && chose.length > 0 && <p className="youchose">You chose: {chose.join(" · ")}</p>}
-      <Cards single={cfg.kind === "single"}>
+      <Cards single={cfg.kind === "single"} one={cfg.ordered || cfg.options.some((o) => o.sub)}>
         {order.map((code) => {
           const o = byCode[code];
           const sel = ans.sel.includes(code);

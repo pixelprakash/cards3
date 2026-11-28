@@ -1,7 +1,8 @@
 import { useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
-import { STAGES, TOPICS, THEMES } from "../content/screens.js";
-import { canOpen, paintingOf, progress, stageOf, themeOf, topicOf, topicState, topicsOf } from "../flow/flow.js";
+import { STAGES } from "../content/screens.js";
+import { PlaceIcon } from "./World.jsx";
+import { canOpen, progress, stageOf, themeOf, topicState, topicsOf } from "../flow/flow.js";
 import { displayName, fill } from "../state/model.js";
 import { Tick, Cross } from "./ui.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -36,55 +37,18 @@ export function ProgressLine({ id }) {
   );
 }
 
-// A topic row with its painting: full colour when finished or current, pale when not visited yet
+// A topic row with a small picture of its place: full colour when finished or current, pale when not visited yet
 export function TopicRow({ t, state, onOpen, current }) {
   const { session } = useSession();
   const open = state !== "todo";
   return (
     <li>
-      <button type="button" className={`trow ${state}${current ? " here" : ""}`} onClick={() => open && onOpen(t)} aria-current={current ? "step" : undefined} aria-disabled={!open}>
-        <img src={paintingOf(t.screens[0])} alt="" width="64" height="44" loading="lazy" />
+      <button type="button" className={`trow ${state}${current ? " here" : ""}`} onClick={() => open && onOpen(t)} aria-current={current ? "step" : undefined} aria-disabled={!open || undefined}>
+        <PlaceIcon scene={t.id === "meet" ? "meet" : t.id === "about" ? "about" : t.id === "look" ? "look" : t.id === "card" ? "launch" : t.id} />
         <span className="ttl">{fill(t.title, session)}</span>
         {state === "done" && <span className="done-tag">Done</span>}
       </button>
     </li>
-  );
-}
-
-export function LeftPanel({ id }) {
-  const { session } = useSession();
-  const navigate = useNavigate();
-  const here = topicOf(id);
-  const curStage = stageOf(id);
-  const curIdx = STAGES.findIndex((s) => s.id === curStage);
-  const t = here ?? TOPICS[0];
-  const open = (topic) => { const to = topic.screens.find((s) => canOpen(session, s)) ?? topic.screens[0]; navigate(`/s/${to}`, { state: { fwd: false } }); };
-  return (
-    <aside className="panel" aria-label="Your progress">
-      <div className="pcard">
-        <img src={paintingOf(t.screens[0])} alt="" width="360" height="150" />
-        <p className="cap">YOUR LEARNING SPACE</p>
-        <p className="pname"><span className="nm">{displayName(session)}</span><SaveDot /></p>
-      </div>
-      <nav aria-label="Stages and topics">
-        <ol className="stages">
-          {STAGES.map((s, i) => {
-            const state = i < curIdx ? "done" : i === curIdx ? "cur" : "todo";
-            const topics = state === "cur" ? topicsOf(s.id, session) : [];
-            return (
-              <li key={s.id} className={`stage ${state}`}>
-                <p className="stage-h"><span className="dot" aria-hidden="true">{state === "done" ? <Tick size={14} strokeWidth={3} /> : i + 1}</span><span>{s.name}</span></p>
-                {topics.length > 0 && (
-                  <ul className="topics">
-                    {topics.map((tp) => <TopicRow key={tp.id} t={tp} state={topicState(tp, session, id)} current={tp.screens.includes(id)} onOpen={open} />)}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-    </aside>
   );
 }
 
@@ -109,5 +73,3 @@ export function TopicsDrawer({ id, onClose }) {
     </div>
   );
 }
-
-export { THEMES };

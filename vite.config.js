@@ -33,36 +33,28 @@ function localApi() {
         next();
       });
     },
-    generateBundle() {
-      this.emitFile({ type: "asset", fileName: "robots.txt", source: "User-agent: *\nAllow: /\nDisallow: /researcher\nDisallow: /api/\n" });
-    },
   };
 }
 
-// Shared links need an absolute image address. Set SITE_URL (for example https://study.example.org) or let Vercel supply its own address.
 // The two fonts the first page needs (Fraunces for headings, Inter for text, Latin subsets) are fetched at once, not after the CSS is read.
-function siteUrl() {
+function preloadFonts() {
   return {
-    name: "site-url",
+    name: "preload-fonts",
     transformIndexHtml: {
       order: "post",
       handler(html, ctx) {
-        const host = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-        let out = host ? html.replaceAll('content="/link_preview', `content="${host.replace(/\/$/, "")}/link_preview`) : html;
-        if (ctx.bundle && ctx.filename?.endsWith("index.html")) {
-          const tags = Object.keys(ctx.bundle)
-            .filter((f) => /(fraunces-latin-wght-normal|inter-latin-wght-normal)-[\w-]+\.woff2$/.test(f))
-            .map((f) => `    <link rel="preload" as="font" type="font/woff2" href="/${f}" crossorigin />`).join("\n");
-          if (tags) out = out.replace("</head>", `${tags}\n  </head>`);
-        }
-        return out;
+        if (!ctx.bundle || !ctx.filename?.endsWith("index.html")) return html;
+        const tags = Object.keys(ctx.bundle)
+          .filter((f) => /(fraunces-latin-opsz-(normal|italic)|inter-latin-wght-normal)-[\w-]+\.woff2$/.test(f))
+          .map((f) => `    <link rel="preload" as="font" type="font/woff2" href="/${f}" crossorigin />`).join("\n");
+        return tags ? html.replace("</head>", `${tags}\n  </head>`) : html;
       },
     },
   };
 }
 
 export default defineConfig({
-  plugins: [localApi(), siteUrl()],
+  plugins: [localApi(), preloadFonts()],
   // Preact with its React compatibility layer: the same code, about a tenth of the JavaScript to download and run.
   esbuild: { jsx: "automatic", jsxImportSource: "preact" },
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },

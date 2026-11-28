@@ -1,6 +1,7 @@
 // The postcard, drawn in the browser from the participant's answers. No AI service. This is a port of
 // files/06_Postcard_system/postcard_compositor_reference.py (layers, rules and fallbacks follow that file and spec 12.3).
 import { JAR_PAIR, POSTCARD } from "../content/screens.js";
+import { sceneSVG } from "../art/scene.js";
 
 export const W = 1500, H = 1000;
 const PLACE = ["CLASS", "STUDIO", "WORK", "PUBLIC", "HOME", "OUT", "ONLINE"];
@@ -29,6 +30,8 @@ const load = (src) => {
   if (!cache.has(src)) cache.set(src, new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }));
   return cache.get(src);
 };
+// A scene of the visual world as a picture the canvas can draw
+const art = (id, px = 1000) => load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sceneSVG(id, { uid: "pc", title: "" }).replace("<svg ", `<svg width="${px}" height="${px}" `))}`);
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const canvas = (w = W, h = H) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
@@ -56,7 +59,7 @@ function multiplyCanvas(ctx, layer, blur) {
 function arcText(ctx, text, cx, cy, r, size) {
   ctx.save();
   ctx.font = `italic 500 ${size}px "Fraunces Variable", Fraunces, Georgia, serif`;
-  ctx.fillStyle = "rgba(40,32,28,0.92)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#FFFFFF"; ctx.shadowColor = "rgba(8,16,52,0.55)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const widths = [...text].map((ch) => ctx.measureText(ch).width);
   let ang = -Math.PI / 2 - widths.reduce((t, w) => t + w, 0) / r / 2;
   [...text].forEach((ch, i) => {
@@ -78,9 +81,15 @@ export async function drawFront(name, combo) {
   const uniform = (a, b) => a + (b - a) * rnd(), randint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   const out = canvas(), ctx = out.getContext("2d");
   const [sky, place, people, gov] = await Promise.all([
-    load("/img/postcard/sky.webp"), load(`/img/postcard/place-${combo.place}.webp`), load(`/img/postcard/people-${combo.people}.webp`), load(`/img/postcard/gov-${combo.gov}.webp`),
+    art("postcard"), load(`/img/postcard/place-${combo.place}.webp`), load(`/img/postcard/people-${combo.people}.webp`), load(`/img/postcard/gov-${combo.gov}.webp`),
   ]);
-  ctx.drawImage(sky, 0, 60, 1000, 667, 0, 0, W, H);   // 1. the shared sky: the launch painting
+  ctx.drawImage(sky, 0, 123, 1000, 667, 0, 0, W, H);   // 1. the shared sky: the landing-page sunrise
+  // soft light where the option scenes will stand, so they read clearly against the hills
+  for (const [cx, r] of [[W * 0.5, 330], [W * 0.17, 240], [W * 0.83, 240]]) {
+    const halo = ctx.createRadialGradient(cx, H * 0.78, 20, cx, H * 0.78, r);
+    halo.addColorStop(0, "rgba(255,255,255,0.62)"); halo.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = halo; ctx.fillRect(cx - r, H * 0.78 - r, r * 2, r * 2);
+  }
 
   // 2. colour key: a soft wash in the colour pair of the jar with the most tokens
   const wash = canvas(); const wc = wash.getContext("2d");
@@ -96,14 +105,18 @@ export async function drawFront(name, combo) {
   // 3. the main place, large, in the centre
   let s = 0.95 + uniform(-0.05, 0.05), pw = 400 * s, ph = pw * place.height / place.width;
   if (ph > 330) { pw = pw * 330 / ph; ph = 330; }
-  multiply(ctx, place, W / 2 - pw / 2 + randint(-40, 40), H * 0.885 - ph, pw, ph, 0.7);
+  const px = W / 2 - pw / 2 + randint(-40, 40), py = H * 0.885 - ph;
+  multiply(ctx, place, px, py, pw, ph, 0.95);
+  multiply(ctx, place, px, py, pw, ph, 0.5);   // a second pass deepens the soft paint
 
   // 4. figures: the group that helps most often (left), the governance style (right)
   for (const [img, side] of [[people, 0], [gov, 1]]) {
     s = 0.62 + uniform(-0.06, 0.06);
     let w = 300 * s / 0.62, h = w * img.height / img.width;
     if (h > 260) { w = w * 260 / h; h = 260; }
-    multiply(ctx, img, W * (side ? 0.83 : 0.17) - w / 2 + randint(-30, 30), H * 0.9 - h + randint(-15, 15), w, h, 0.78);
+    const fx = W * (side ? 0.83 : 0.17) - w / 2 + randint(-30, 30), fy = H * 0.9 - h + randint(-15, 15);
+    multiply(ctx, img, fx, fy, w, h, 0.97);
+    multiply(ctx, img, fx, fy, w, h, 0.4);
   }
 
   // 5. the thin river line along the bottom
@@ -112,10 +125,14 @@ export async function drawFront(name, combo) {
   for (let x = 0; x <= W + 10; x += 10) { const y = H * 0.925 + 8 * Math.sin(x / 90 + combo.seed); x ? rc.lineTo(x, y) : rc.moveTo(x, y); }
   rc.stroke(); multiplyCanvas(ctx, rl, 6);
 
+  // the same film grain as the screens, under the lettering
+  const grain = await load("/img/grain.png");
+  ctx.save(); ctx.fillStyle = ctx.createPattern(grain, "repeat"); ctx.fillRect(0, 0, W, H); ctx.restore();
+
   // 6. the name on an arc above the sun, and "2040" under it. Long names are smaller (74, 60 or 48 px).
   const n = [...name].length;
   arcText(ctx, name, W / 2, H * 0.62, H * 0.5, n <= 24 ? 74 : n <= 34 ? 60 : 48);
-  ctx.save(); ctx.font = '400 26px "Inter Variable", Inter, sans-serif'; ctx.fillStyle = "rgba(80,70,64,0.86)"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("2040", W / 2, H * 0.19); ctx.restore();
+  ctx.save(); ctx.font = '400 26px "Inter Variable", Inter, sans-serif'; ctx.fillStyle = "#FFFFFF"; ctx.shadowColor = "rgba(8,16,52,0.6)"; ctx.shadowBlur = 10; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("2040", W / 2, H * 0.19); ctx.restore();
   return out;
 }
 
@@ -147,11 +164,11 @@ export async function drawBack(canvasEl, name, headline) {
   ctx.font = '400 26px "Inter Variable", Inter, sans-serif'; ctx.fillStyle = "rgba(60,50,40,0.7)";
   wrap(ctx, POSTCARD.thanks, 600).forEach((l, i, a) => ctx.fillText(l, 90, H - 90 - (a.length - i) * 34));
   // stamp (the launch painting) with a perforated border
-  const stamp = await load("/img/stamp.webp");
+  const stamp = await art("launch", 400);
   const sx = 1230, sy = 90, sw = 170, sh = 200;
   ctx.save(); ctx.translate(sx + sw / 2, sy + sh / 2); ctx.rotate(0.05);
   ctx.fillStyle = "#fff"; ctx.fillRect(-sw / 2 - 10, -sh / 2 - 10, sw + 20, sh + 20);
-  ctx.drawImage(stamp, 0, 0, stamp.width, stamp.height * 0.9, -sw / 2, -sh / 2, sw, sh);
+  ctx.drawImage(stamp, stamp.width * 0.16, stamp.height * 0.14, stamp.width * 0.68, stamp.height * 0.8, -sw / 2, -sh / 2, sw, sh);
   ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(60,50,40,0.5)"; ctx.lineWidth = 3; ctx.strokeRect(-sw / 2 - 10, -sh / 2 - 10, sw + 20, sh + 20);
   ctx.restore();
   // postmark: a ring with ELSEWHERE 2040 and wavy lines
