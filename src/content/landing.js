@@ -8,20 +8,21 @@
 
 export const BRAND = {
   name: "Futures of Learning",
-  eyebrow: "A speculative design space",
-  tagline: "For imagining new futures of higher education.",
   summary: "A speculative design space for imagining new futures of higher education.",
   begin: "Begin",
   time: "About 25–35 minutes",
 };
 
-export const INQUIRY = { kicker: "Design as inquiry", line: "A future requires", accent: "what does not yet exist." };
+export const INQUIRY = { note: "Design as inquiry.", line: "A future requires", accent: "what does not yet exist." };
 
 export const STUDY = {
   title: "About the study",
   neutral: "This exercise is one instrument within a doctoral work.",
   full: "This exercise is one instrument within a doctoral work on Emergent Learning Communities and the Alternative Futures of Higher Education. The full work involves a multiple-case study of emergent learning communities in India, the development of the IDEA scale (Individual Disposition toward Educational Alternatives), tested with more than 1,000 respondents across two rounds, and a speculative design space, of which this exercise is part.",
   department: "Department of Design, IIT Hyderabad",
+  ai: "An AI tool (Claude, made by Anthropic) turns your choices into a short description of your learning space. Your answers will be used only for this study.",
+  ethics: "",    // the ethics approval number, from the research team: it appears in "About this study" once filled in
+  contact: "",   // a contact email address for participants: the same
   team: [
     { name: "Prof. Deepak John Mathew", role: "Research Guide" },
     { name: "Dr. Salil Sahadevan", role: "Researcher" },

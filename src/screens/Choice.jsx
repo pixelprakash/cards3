@@ -4,7 +4,7 @@ import { useSession } from "../state/SessionContext.jsx";
 import { CHOICE, TOPICS } from "../content/screens.js";
 import { fill, shuffled } from "../state/model.js";
 import { topicOf } from "../flow/flow.js";
-import { addOwn, atLimit, badgeFor, empty, removeOwn, setNone, toggle } from "../flow/choice.js";
+import { addOwn, atLimit, badgeFor, empty, limit, removeOwn, setNone, toggle } from "../flow/choice.js";
 import { ChoiceCard, Heading, Note, Scene, Stone, StoneAdd, Tick, Cross } from "../components/ui.jsx";
 
 // The order shown: shuffled once for unordered lists and kept (the order shown is stored); ordered scales keep their order.
@@ -27,7 +27,7 @@ export function useOrder(id, codes, ordered, key = "shown") {
   return order;
 }
 
-// The groups chosen on S10, in the order chosen with the MOST OFTEN group first (shown on S12 as "You chose: ...")
+// The groups chosen on S10, in the order chosen with the "Most often" group first (shown on S12 as "You chose: ...")
 export function chosenGroups(session) {
   const cfg = CHOICE.S10, a = session.a.S10; if (!a) return [];
   return a.sel.map((c) => (c === "OWN" ? a.own : cfg.options.find((o) => o.code === c)?.label)).filter(Boolean);
@@ -60,8 +60,8 @@ export default function Choice({ id }) {
   const hint = limited && cfg.kind !== "single" ? `Up to ${cfg.max}. Tap one to swap.` : cfg.hint;
 
   return (
-    <Frame id={id} band={cfg.band}>
-      <Heading label={topic?.label}>{fill(cfg.q, session)}</Heading>
+    <Frame id={id} band={cfg.band} status={cfg.kind === "single" ? undefined : ans.sel.length ? `${ans.sel.length} of ${limit(cfg)} chosen` : ""}>
+      <Heading>{fill(cfg.q, session)}</Heading>
       <p className="hint">{hint}</p>
       {chose && chose.length > 0 && <p className="youchose">You chose: {chose.join(" · ")}</p>}
       <Cards single={cfg.kind === "single"} one={cfg.ordered || cfg.options.some((o) => o.sub)}>

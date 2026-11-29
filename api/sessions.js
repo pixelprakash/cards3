@@ -25,10 +25,12 @@ export default async function handler(req, res) {
       const patch = sanitisePatch(parse(sent));
       if (!patch) return json(res, 400, { error: "Not a valid save." });
       const cur = await getSession(patch.id);
-      if (cur && patch.rev <= cur.rev) return json(res, 200, { ok: true, duplicate: true });   // already applied
+      if (cur && patch.rev <= cur.rev) return json(res, 200, { ok: true, duplicate: true, rev: cur.rev });   // not newer: not applied
       const out = merge(cur?.data, patch);
       if (out.tooBig) return json(res, 413, { error: "Too large." });
-      await putSession(patch.id, patch.rev, out.data);
+      if (!(await putSession(patch.id, patch.rev, out.data))) {   // a newer save landed in between
+        return json(res, 200, { ok: true, duplicate: true, rev: (await getSession(patch.id))?.rev ?? patch.rev });
+      }
       return json(res, 200, { ok: true, complete: out.complete, missing: out.missing });
     }
     if (req.method === "GET") {

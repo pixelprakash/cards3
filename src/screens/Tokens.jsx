@@ -41,12 +41,12 @@ export default function Tokens() {
     setA("S30", live.current);
   };
   return (
-    <Frame id="S30" band="dense">
+    <Frame id="S30" band="dense" status={left === 0 ? "All 20 tokens placed" : `${left} ${left === 1 ? "token" : "tokens"} left to place`}>
       <Heading>{fill("Where does {name} put its effort and resources?", session)}</Heading>
       <p className="hint">Place all 20 tokens. Give more to what matters most. One priority can get up to 10.</p>
       <div className="toprow">
         <div className="tokens" ref={top} aria-hidden="true">{Array.from({ length: TOKENS.total }, (_, i) => <i key={i} className={`tk${i < used ? " used" : ""}`} />)}</div>
-        <p className="left" role="status">{left} {left === 1 ? "token" : "tokens"} left</p>
+        <p className="left" aria-hidden="true">{left} {left === 1 ? "token" : "tokens"} left</p>
       </div>
       <ul className="jars">
         {JARS.map((j) => (

@@ -16,19 +16,17 @@ export default function LandingView({ welcome, onBegin, onContinue, onStartNew, 
     <div className="screen landing-page">
       <section className="hero-screen" aria-labelledby="q">
         <World scene="launch" uid="hero" className="hero-art" />
-        <div className="hero-top"><BrandMark light /></div>
+        <div className="hero-top">{welcome && <BrandMark light />}</div>
         <div className="hero-copy">
           {welcome ? (
             <>
-              <p className="eyebrow">{BRAND.name}</p>
               <h1 id="q" className="hero-title welcome" tabIndex={-1}>Welcome back to <em>{welcome.name}</em></h1>
               <p className="hero-lead">You stopped at: {welcome.stopped}.</p>
             </>
           ) : (
             <>
-              <p className="eyebrow">{BRAND.eyebrow}</p>
               <h1 id="q" className="hero-title" tabIndex={-1}>Futures of <em>Learning</em></h1>
-              <p className="hero-lead">{BRAND.tagline}</p>
+              <p className="hero-lead">{BRAND.summary}</p>
             </>
           )}
         </div>
@@ -41,7 +39,7 @@ export default function LandingView({ welcome, onBegin, onContinue, onStartNew, 
           ) : (
             <>
               <BeginButton onClick={onBegin} />
-              <p className="pill-note">{BRAND.time}</p>
+              <p className="time-note">{BRAND.time}</p>
             </>
           )}
         </div>
@@ -49,9 +47,11 @@ export default function LandingView({ welcome, onBegin, onContinue, onStartNew, 
 
       <section className="band-inquiry" aria-labelledby="inq">
         <div className="wrap">
-          <p className="kicker">{INQUIRY.kicker}</p>
           <div className="inquiry-grid">
-            <h2 id="inq" className="statement">{INQUIRY.line} <em>{INQUIRY.accent}</em></h2>
+            <div>
+              <h2 id="inq" className="statement">{INQUIRY.line} <em>{INQUIRY.accent}</em></h2>
+              <p className="statement-note">{INQUIRY.note}</p>
+            </div>
             <div className="stamps" aria-hidden="true">
               {["mem", "people", "opening"].map((p) => <span className="stamp" key={p}>{!prebuilt && <PlaceIcon scene={p} />}<i /></span>)}
               <span className="stamp blank"><span /><i /></span>
@@ -84,13 +84,17 @@ export default function LandingView({ welcome, onBegin, onContinue, onStartNew, 
         {!prebuilt && <World scene="opening" uid="final" className="final-art" decorative />}
         <div className="final-cta">
           {welcome ? <BeginButton onClick={onContinue} label="Continue" /> : <BeginButton onClick={onBegin} />}
-          {!welcome && <p className="pill-note">{BRAND.time}</p>}
+          {!welcome && <p className="time-note">{BRAND.time}</p>}
         </div>
       </section>
 
       <footer className="site-foot">
         <p><b>{BRAND.name}</b><br />{STUDY.department}</p>
-        <button type="button" className="foot-link" onClick={onAbout}>About this study</button>
+        <div className="foot-links">
+          <button type="button" className="foot-link" onClick={onAbout}>About this study</button>
+          {/* for the research team: the page asks for a password, and search engines are told to leave it out */}
+          <a className="foot-link" href="/researcher" rel="nofollow">Researcher sign-in</a>
+        </div>
       </footer>
     </div>
   );

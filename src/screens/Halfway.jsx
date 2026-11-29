@@ -3,7 +3,6 @@ import Frame from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { CHOICE, HALFWAY, SENTENCES } from "../content/screens.js";
 import { fill } from "../state/model.js";
-import { Tick } from "../components/ui.jsx";
 import World from "../components/World.jsx";
 import { landmarks } from "../flow/flow.js";
 import { useWide } from "../hooks.js";
@@ -37,7 +36,6 @@ export default function Halfway() {
   const lines = summaryLines(session);
   return (
     <Frame id="S17" noBand primary={HALFWAY.cont} skippable={false} onNext={() => { setA("S17", { path: "CONTINUE" }); reach("S30"); flush(); return "S30"; }} bodyClass="halfway">
-      <p className="badge-out"><Tick size={14} strokeWidth={3} /> {HALFWAY.badge}</p>
       <h1 id="q" className="q big" tabIndex={-1}>{fill(HALFWAY.heading, session)}</h1>
       <p className="lead">{HALFWAY.line}</p>
       {!wide && <World scene="halfway" done={landmarks(session)} fresh={landmarks(session)} className="halfway-art" />}

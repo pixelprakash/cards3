@@ -1,0 +1,180 @@
+/* ==================== Art direction: a postcard being made on a paper desk ====================
+   The exercise ends with a postcard from 2040, so the whole of it is made of the same things: warm paper, ink, printed
+   pictures, postage stamps, a postmark when something is done, and the participant's own words in handwriting.
+   Layout and type sizes live in app.css; this file is the look. Rules of the house:
+   - Corners are small and cut, never pills. Circles only where a thing is round: radios, the seesaw ball, a postmark.
+   - No blurred shadows. Things that can be pressed sit on a solid edge and go down when pressed.
+   - One ink, one cobalt, one lime. Lines are warm grey. Control edges keep 3:1 on both papers. */
+:root {
+  --ink: #14193A;
+  --sub: #47475C;
+  --label: #575566;
+  --paper: #F7F3EA;          /* the desk */
+  --sheet: #FFFDF8;          /* a card lying on it */
+  --mount: #EAE2D0;          /* the card mount under a print */
+  --card: #FFFDF8;
+  --line: #DED6C4;           /* ruled lines: decoration only */
+  --edge: #7A7465;           /* edges of controls: 4:1 on --paper */
+  --accent-soft: #E7E9F8;
+  --press: #172A86;          /* the solid edge under a cobalt button */
+  --r-s: 4px;
+  --r-m: 7px;
+  --lift: 0 3px 0;
+}
+
+body, .main { background: var(--paper); }
+/* the paper behind words stays smooth, for reading: the grain is only on the card mount round the picture */
+.chrome, .foot, .sheet-foot { background: var(--paper); }
+.app.landing .main { background: var(--paper); }
+:focus-visible { border-radius: var(--r-s); }
+
+/* ---------- buttons: pressed into the page ---------- */
+.btn, .btn.small, .add-btn { border-radius: var(--r-m); }
+.btn.primary, .btn.solid, .add-btn, .yn .btn.solid { background: var(--accent); color: #fff; border: 1.5px solid var(--press); box-shadow: var(--lift) var(--press); }
+.btn.ghost, .back, .pill-btn, .round-btn, .icon-btn, .yn .btn { background: var(--sheet); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: var(--lift) rgba(20, 25, 58, 0.9); }
+.pill-btn, .round-btn, .back, .icon-btn { border-radius: var(--r-m); }
+.round-btn.corner { box-shadow: var(--lift) rgba(20, 25, 58, 0.9); }
+:is(.btn, .back, .pill-btn, .round-btn, .icon-btn, .add-btn):not([disabled]):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+@media (hover: hover) {
+  .btn.primary:hover, .btn.solid:hover { background: #1F38B0; }
+  .btn.ghost:hover, .back:hover, .pill-btn:hover, .round-btn:hover, .icon-btn:hover { background: var(--accent-soft); }
+}
+/* the arrow is part of the lettering, not a badge */
+.btn .arrow, .btn.primary .arrow, .btn.lime .arrow, .btn.begin .arrow { width: auto; height: auto; background: transparent; border-radius: 0; font-size: 1.35em; line-height: 1; }
+.btn.primary .arrow { color: var(--lime); }
+.btn.lime .arrow { color: var(--ink); }
+.btn.lime .arrow svg { width: 1.2em; height: 1.2em; }
+.btn.lime { background: var(--lime); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.btn.begin { padding: 0 24px 0 28px; font-family: var(--serif); font-weight: 600; letter-spacing: 0.01em; box-shadow: 0 4px 0 var(--ink); }
+.btn.begin:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.pill-link { border-radius: var(--r-m); background: var(--sheet); }
+.yn .btn { color: var(--ink); }
+
+/* ---------- the progress line: one ruled line in four lengths ---------- */
+.progress { gap: 4px; }
+.bar { height: 4px; border-radius: 0; background: var(--line); }
+.bar > span { border-radius: 0; }
+.seg { position: relative; }
+.seg.cur .bar { height: 6px; margin-top: -1px; }
+
+/* ---------- answers: printed cards that can be picked up ---------- */
+.card { background: var(--sheet); border-radius: var(--r-m); border: 1px solid var(--edge); box-shadow: var(--lift) var(--line); }
+@media (hover: hover) { .card:hover { border-color: var(--ink); box-shadow: 0 4px 0 rgba(20, 25, 58, 0.22); } }
+.card.on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--t2) 24%, var(--sheet)); box-shadow: var(--lift) var(--accent); }
+.card.faded { box-shadow: none; }
+/* each option picture is a small print: a white border round it */
+.tile { border-radius: 2px; background: color-mix(in srgb, var(--t2) 18%, #fff); border: 3px solid #fff; outline: 1px solid var(--line); }
+.card.on .tile { background: #fff; outline-color: color-mix(in srgb, var(--accent) 40%, #fff); }
+/* chosen: ticked with a pen */
+.tickdot { background: transparent; color: var(--accent); width: 34px; height: 34px; }
+.tickdot svg { width: 34px; height: 34px; stroke-width: 2.6; }
+.badge { border-radius: 2px; background: var(--ink); letter-spacing: 0; rotate: -1.5deg; }
+
+/* chips are paper tags */
+.chip-wrap, .chip { border-radius: var(--r-m); }
+.chip { background: var(--sheet); box-shadow: 0 2px 0 var(--line); }
+.chip-wrap.on { background: var(--accent); box-shadow: 0 2px 0 var(--press); }
+.chip.on, .chip.on:hover { background: transparent; box-shadow: none; }
+.chip[aria-checked="true"]:not(.on), .role .chip.on { background: var(--accent); box-shadow: 0 2px 0 var(--press); }
+.chip-badge { border-radius: 2px; }
+.stone, .stone.card, .stone.chip-wide, .stone-field, .stone-field.chip, .own-pair { border-radius: var(--r-m); background: transparent; }
+.stone-field input { background: transparent; }
+@media (hover: hover) { .stone:hover { background: var(--sheet); } }
+
+.check .box { border-radius: 3px; background: var(--sheet); }
+
+/* ---------- writing: on ruled paper ---------- */
+.field { background-color: var(--sheet); border-radius: var(--r-s); border: 1px solid var(--edge); box-shadow: inset 0 2px 0 rgba(20, 25, 58, 0.05); }
+textarea.field { line-height: 2rem; padding-top: 10px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(2rem - 1px), var(--line) calc(2rem - 1px), var(--line) 2rem);
+  background-position: 0 10px; background-attachment: local; }
+textarea.field.serif-body { line-height: 2rem; }
+/* the name is written on a line, like the address on a card */
+input.field.serif { border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; background: transparent; box-shadow: none; padding-inline: 2px; }
+input.field.serif:focus-visible { outline-offset: 4px; }
+/* the name is the first thing that is theirs: written large, in the postcard's hand */
+input.field.serif { font-family: Kalam, "Fraunces Variable", cursive; font-weight: 400; font-size: clamp(1.875rem, 1.2rem + 2.4vw, 3rem); line-height: 1.5; margin-top: 22px; }
+
+/* the spark: a note in the margin */
+.spark-pill { background: #FFF1C2; border: 1px solid #8F6A00; border-radius: 3px; box-shadow: 0 2px 0 rgba(143, 106, 0, 0.45); rotate: -1deg; }
+.spark-card { background: #FFF6D8; border: 0; border-left: 4px solid #8F6A00; border-radius: 0 var(--r-s) var(--r-s) 0; box-shadow: none; }
+
+/* the four parts of a learning moment, and other grouped things: ruled, not boxed */
+.pnl { border-radius: var(--r-m); background: var(--sheet); border-color: var(--edge); box-shadow: var(--lift) var(--line); }
+.pnl-h button { border-radius: var(--r-m); }
+.sw-card { border-radius: var(--r-m); background: var(--sheet); }
+.jars { gap: 0; border-top: 1px solid var(--edge); }
+.jar { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 2px; }
+.round { border-radius: var(--r-m); background: var(--sheet); box-shadow: 0 2px 0 var(--edge); }
+.round:active { transform: translateY(2px); box-shadow: none; }
+.seg3 { border-radius: var(--r-m); background: var(--sheet); }
+.s3 { background: var(--sheet); }
+
+/* the twelve statements read as a survey form: one ruled list */
+.stmts { gap: 0; border-top: 2px solid var(--ink); }
+.stmt { border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; }
+.stmt.done { background: var(--sheet); border-color: var(--edge); }
+.opt5 { border-radius: var(--r-s); }
+.opt5 .r { background: var(--sheet); }
+@media (hover: hover) { .opt5:hover { background: var(--accent-soft); } }
+
+.editbox, .mailbox { background: var(--sheet); border-radius: var(--r-s); border: 1px solid var(--line); }
+.receipt.warn { border-radius: var(--r-s); border-width: 0 0 0 5px; }
+.skeleton i { border-radius: 1px; }
+
+/* the message at the start of a section: a paper slip */
+.arrival { border-radius: var(--r-s); box-shadow: 0 4px 0 rgba(20, 25, 58, 0.35); rotate: -0.6deg; }
+
+/* ---------- sheets ---------- */
+dialog.sheet { background: var(--paper); border-radius: var(--r-m); box-shadow: 0 0 0 1.5px var(--ink), 0 8px 0 rgba(20, 25, 58, 0.4); }
+@media (max-width: 700px) { dialog.sheet:not(.small-sheet) { border-radius: 0; box-shadow: none; } }
+.trow { border-radius: var(--r-s); }
+.trow.here { background: var(--sheet); box-shadow: inset 4px 0 0 var(--accent); }
+
+/* ---------- postage stamps: the places ---------- */
+.trow .place-icon { border-radius: 0; background: #fff; padding: 4px; border: 3px dotted var(--paper); outline: 2px solid #fff; outline-offset: -2px; }
+.trow.here .place-icon { border-color: var(--sheet); }
+
+/* ---------- the picture side (laptops and desktops): a mounted print with a caption ---------- */
+.pane { display: flex; flex-direction: column; background: var(--mount) url("/img/grain.png"); background-size: 128px 128px; padding: 22px 22px 18px; border-left: 1px solid var(--line); isolation: isolate; }
+.pane-print { position: relative; flex: 1; min-height: 0; background: var(--night); border: 8px solid #fff; box-shadow: 0 1px 0 #C9BFA8, 0 5px 0 rgba(20, 25, 58, 0.16); isolation: isolate; overflow: hidden; }
+.pane-print .world.pane-art { position: absolute; inset: 0; z-index: 0; }
+.pane-caption { flex: none; padding: 14px 4px 0; display: grid; gap: 10px; }
+.pane-caption .pname { justify-content: flex-start; align-items: baseline; gap: 14px; border-bottom: 1px solid #B9AE95; padding-bottom: 6px; }
+.pane-caption .pname .nm { font-family: Kalam, "Fraunces Variable", cursive; font-weight: 400; line-height: 1.25; }
+.pane-caption .now { text-align: left; font-family: var(--serif); font-style: italic; font-weight: 500; font-size: var(--fs-lg); }
+.pane-caption .places { justify-content: flex-start; margin-top: 8px; gap: 10px; padding: 0; border: 0; }
+/* a stamp for each place; a postmark once it is answered */
+.pane-caption .place { background: #fff; padding: 4px; border-radius: 0; filter: drop-shadow(0 2px 0 rgba(20, 25, 58, 0.18)); }
+.pane-caption .place::after { content: ""; position: absolute; inset: -2px; border: 4px dotted var(--mount); pointer-events: none; }
+.pane-caption .place .place-icon { border-radius: 0; }
+.pane-caption .place.here { box-shadow: none; outline: 2.5px solid var(--ink); outline-offset: 3px; }
+.pane-caption .place:nth-child(1) { rotate: -2deg; }
+.pane-caption li:nth-child(even) .place { rotate: 1.8deg; }
+.pane-caption li:nth-child(3n) .place { rotate: -1.4deg; }
+.place-tick { z-index: 1; width: 24px; height: 24px; right: -8px; bottom: -8px; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3px rgba(20, 25, 58, 0.55); rotate: -12deg; }
+.pane-caption :focus-visible { outline-color: var(--focus); }
+@media (max-height: 640px) { .pane { padding: 14px 14px 12px; } .pane-caption { padding-top: 8px; gap: 4px; } .pane-caption .now { display: none; } }
+
+/* ---------- phones: the picture is a print laid across the top of the page ---------- */
+@media (max-width: 999px) {
+  .band { margin: 8px 10px calc(8px - var(--H)); height: calc(var(--H) - 16px); border: 5px solid #fff; box-shadow: 0 1px 0 #C9BFA8, 0 4px 0 rgba(20, 25, 58, 0.12); -webkit-mask-image: none; mask-image: none; }
+  .screen:not(.noband) > .body { padding-top: calc(var(--H) + 6px); }
+  .hero { margin: 8px 10px 0; border: 5px solid #fff; box-shadow: 0 4px 0 rgba(20, 25, 58, 0.12); -webkit-mask-image: none; mask-image: none; }
+}
+.halfway-art { border-radius: 0; border: 8px solid #fff; box-shadow: 0 5px 0 rgba(20, 25, 58, 0.14); }
+.about-band { -webkit-mask-image: none; mask-image: none; margin: 12px 12px 0; border: 6px solid #fff; box-shadow: 0 3px 0 rgba(20, 25, 58, 0.12); }
+.about-body { margin-top: 8px; }
+.pc { border-radius: 2px; box-shadow: 0 1px 0 #C9BFA8, 0 6px 0 rgba(20, 25, 58, 0.14); }
+
+/* ---------- landing ---------- */
+.band-study { background: var(--sheet); }
+.site-foot .foot-link { border: 0; border-radius: 0; padding: 0 2px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; background: transparent; }
+.foot-links { gap: 26px; }
+.hero-screen .round-btn.corner, .landing-page ~ .round-btn.corner { border-radius: var(--r-m); }
+.hero-cta .time-note { margin-left: 2px; }
+@media (min-width: 1000px) { .btn.begin { font-size: 1.875rem; } }
+/* the team, set the same way for each person: name, then what they do */
+.study-people li { display: grid; gap: 2px; }
+/* the topic colour, deepened so it still reads on paper (4.5:1 or better) */
+.stone, .stone-field, .stone-scene { color: color-mix(in srgb, var(--t1t) 76%, var(--ink)); border-color: color-mix(in srgb, var(--t1t) 76%, var(--ink)); }

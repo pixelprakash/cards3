@@ -8,7 +8,7 @@ A session takes 25 to 35 minutes, mostly on a phone. The participant names an im
 
 - **One drawn world.** Every topic is its own place in one landscape of open skies and flower meadows, keeping the spec's colour pair and motif for that topic. It is drawn in code (`src/art/scene.js`), so it stays sharp on any screen, needs no picture downloads, and works as a short band on a phone or a tall window on a desktop. Each place has its own sky, ridge lines and flower drifts, with a fine film grain on top.
 - **The participant's world grows.** When a topic is finished, its landmark grows into the landscape behind the later places, and all of them stand together on the Halfway screen, the summary and the ending. A landmark never depends on what was answered, so no choice looks more rewarding than another (no points, no badges).
-- **Desktop:** the world fills the left side with the name and the journey; the questions are on the right, with option cards in two columns where there is room. **Phone:** the place is a band that shrinks as you scroll.
+- **Desktop:** the questions are on the left, and the world fills the right side with the name and the places of the current stage (the same sides as the landing page, with the logo at the top left), with option cards in two columns where there is room. **Phone:** the place is a band that shrinks as you scroll.
 - **Landing page:** the sunrise of the launch painting (sun through coloured mist, two small green bushes, no people or buildings), then the document's sections. Postage stamps are windows onto places in the exercise; the last one is blank, for "what does not yet exist".
 - The option pictures on the choice cards are the pack's own, unchanged. The postcard uses the pack's layers over the new sunrise.
 
@@ -17,7 +17,8 @@ A session takes 25 to 35 minutes, mostly on a phone. The participant names an im
 ```bash
 npm install
 npm run dev        # http://localhost:5173 , the API runs locally with an in-memory database
-npm run check      # 31 checks that need no browser
+npm run check      # 40 checks that need no browser (39 without the spark documents)
+npm run e2e        # 10 browser tests in headless Chrome: a whole journey at phone size, and the failures that matter
 npm run build      # builds, then writes the landing page into index.html for search engines (scripts/prerender.mjs)
 ```
 
@@ -35,9 +36,22 @@ npm run build      # builds, then writes the landing page into index.html for se
 | `SESSION_SECRET` | Recommended. A long random string that signs the sign-in cookie. |
 | `ANTHROPIC_API_KEY` | The AI summary on S38. Without it the participant sees their answers as a short list, as the spec says. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
+| `AI_DAILY_LIMIT` | Optional. The most AI summaries in a day (default 600), a cap on cost. Also limited to 8 an hour per participant and 60 in 10 minutes per network address. |
 | `SITE_URL` | The public address (for example `https://futuresoflearning.com`). Used for the canonical link, sitemap, structured data and the link-preview picture. If it is not set, Vercel's production address is used. |
 
 Tables are created the first time they are needed.
+
+## Art direction (`src/styles/craft.css`)
+
+One idea across every screen, taken from the ending: **a postcard being made on a paper desk.** Warm paper and ink; answers are printed cards ticked with a pen; writing is on ruled lines and the name on a single line; buttons sit on a solid edge and press down; corners are small, with no pills and no blurred shadows. On desktop the picture is a mounted print with the place name in the postcard's handwriting (Kalam), and each topic is a postage stamp that gets a postmark once answered. The twelve statements are one ruled form.
+
+## Type, effort and phones
+
+- **Laptops and desktops** have two larger steps (end of `src/styles/app.css`). From 1000px wide: question 40 to 52px, text and answers 21px, smallest 17px. From 1500 × 820: question 50 to 60px, text 23px, smallest 18px.
+- **Type scale** (top of `src/styles/app.css`), in rem so the reader's own browser text size is respected. Phone / wider screens: question 30 to 42px (long questions 26 to 38px), section heading 21 / 23, lead 19 / 20, text and answers 17 / 18, help 16 / 17, smallest 14 / 15. On the narrowest phones the 5-point scale stacks into full-width rows.
+- **Less to hold in mind:** one progress line (the desktop picture panel no longer repeats it, and phones name only the current stage); no topic tags above questions; Skip shows only while a screen is empty; the footer keeps a live count ("2 of 3 chosen", tokens left, statements answered); after a tap on a first answer the next open statement scrolls into view (never for keyboard answers); the pictures for the next screen load ahead.
+- **Phones:** shorter pictures that scroll away with the page, no hover styles that stick after a tap, instant press feedback, no double-tap delay, safe areas for notches, and a layout for very short screens (sideways, or keyboard open).
+- **Waiting:** a small sunrise (`src/components/Loader.jsx`) while the app starts for someone returning, while a screen's code arrives, while the AI summary is written and while the postcard is drawn. It rises three times and stops.
 
 ## Speed and search engines
 
@@ -45,7 +59,9 @@ Tables are created the first time they are needed.
 - The headline and all landing text are written into `index.html` at build time, so they show before any JavaScript runs and search engines read them. Returning participants do not see the landing page flash.
 - Search: title, description, canonical link, Open Graph and X tags, structured data (`WebPage`, publisher IIT Hyderabad), `robots.txt`, `sitemap.xml` and a web manifest. The researcher page is not indexed.
 - The artwork needs no image requests. The later screens, the postcard and the PDF code load in the background. Saving starts only after consent, and is batched.
-- No continuous animation: the sunrise and the growing landmarks finish within five seconds (WCAG 2.2.2), and reduced motion turns them off.
+- **Next is immediate** (about 10 to 20ms on this Mac, from at least 600ms): the warm light plays over the next screen instead of delaying it, and screens whose code has arrived are drawn without a blank frame. Scrolling runs no script, and the large landing artwork no longer animates, which redrew the whole picture on every frame.
+- **Page to page** (`src/router.jsx`, "page to page" in `app.css`): with the browser's View Transitions, the header, footer buttons and picture panel hold still while the old question leaves and the next arrives from the side the person is heading to (the other way for Back). In headless Chrome on this Mac it began within 50ms of the tap, also at phone size with the processor slowed four times. If it cannot start within half a second it is skipped. Older browsers fade in the question only; reduced motion changes pages at once; the browser's own back gesture is left to the browser.
+- No continuous animation: transitions, landmarks and the loader finish within five seconds (WCAG 2.2.2), and reduced motion turns them off.
 
 ## Accessibility (WCAG 2.2 Level AA)
 
@@ -54,6 +70,7 @@ Built and checked against Level AA. What was checked, in the browser, on every s
 - Text contrast 4.5:1 (3:1 for large text), computed from the real styles. The edge of every control, field, chip and card is 3:1 or more (1.4.11). Greys from the pack that failed were darkened; see the open items.
 - Keyboard: every control works with the keyboard, including the seesaw (arrow keys), step reordering (buttons as well as drag), and the sheets. Focus is always visible and never hidden under the sticky bars (2.4.11). Focus moves to the question when a screen opens. There is a skip link and a `main` landmark.
 - Every screen has its own page title that follows the question. Headings, labels, and the `lang` are set. Required-answer hints are announced and linked to the field. Saved, tokens left and limits are announced politely.
+- Back and Next: 56px tall. On phones Next fills the width beside Back; on desktop they follow the answers. Ctrl or ⌘ with Enter is Next from anywhere; Enter alone is Next only when no control has the focus.
 - Reflow at 320 px, text spacing (1.4.12), and 200% zoom do not clip or scroll sideways. Touch targets are 40 px or more (24 px is the minimum).
 - Reduced motion is respected everywhere (spec section 15). No sound, no flashing.
 - Each drawn place has a text description; option pictures are decorative. The postcard canvases have text descriptions.
@@ -75,6 +92,20 @@ Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with r
 
 One session per participant. The id is internal and never shown (no participant code anywhere). Answers use the codes from the spec (`GOV_Q1`, `PEO_MAIN`, `TOK_P`, `TRD_OPEN_lean`, `IDEA_EEA` …). Paradata per screen: time, visits, skips, changes, taps on Next without a required answer, the order options were shown, the device at each screen change, the instrument version (`v3.0`), the prompt version (`P1`) and the event tag from `?e=EVENT-YEAR-CITY`. Emails are kept in a separate table and cannot be linked to answers.
 
+## Spark prompts
+
+The prompts come from the research team's documents in `src/Prompts`. **Those documents are not in the repository** (they hold unpublished analysis notes). `src/content/sparks.js` is generated from them with `python3 -I scripts/make-sparks.py .`; `npm run check` always checks the list against its verified fingerprint, and also compares it with the documents word for word on a copy that has them. As the research team asked (29 Nov 2026), **only the sentences numbered 1 to n are used, and that number is the code recorded when a participant sees one**; the red notes and the group headings are ignored.
+
+Sparks are on S04, S14 parts 1, 2 and 4, S29, S32, S35 (first turning point) and S40. One prompt for each tap, in a random order fixed for each participant, none repeated until all are seen; `<Name>` becomes the working name. Exports add `S04_sparks_seen`, `S14P1_sparks_seen`, `S14P2_sparks_seen`, `S14P4_sparks_seen`, `S29_sparks_seen`, `S32_sparks_seen`, `S35_sparks_seen` and `S40_sparks_seen` (numbers in the order shown) and `spark_set`, and the Excel file has a "Spark prompts" sheet to read the numbers against.
+
+## When things go wrong
+
+- **Saving:** a save the server ignores as old (a second tab, or a session left behind) is sent again with a newer number, so it is not lost. Sessions left behind by "Start a new one" are retried when the app opens, when the connection returns and every 20 seconds. Nothing is sent without consent.
+- **The ending** says whether the answers have reached the research team. If not, it asks the participant to keep the page open, offers "Try again now", and the browser warns before closing. It also offers "Start a new one", for shared devices.
+- **A screen that cannot load** shows a recovery screen with Reload; answers stay on the device.
+- **Researcher sign-in:** a link in the landing page footer. 10 tries in 10 minutes per address and 200 over all addresses (someone abusing this could keep the researcher out for 10 minutes). Use a long password and set `SESSION_SECRET`. The sign-in page fills in nothing, and the made-up-data link shows only while developing (`/researcher?sample=1` still works if typed).
+- **The AI summary** answers only requests from this site, within the limits above. This stops casual misuse, not a determined script, which can imitate a browser; the daily limit caps what that could cost.
+
 ## Where this differs from the locked spec (v3), for Sal to approve
 
 1. **Name and landing wording** follow "Landing page.docx": "Futures of Learning", "Begin". The spec's "Imagine new ways and places for learning", "Start designing", the line "It can be a college, a university, a network, a space, or something new" and the old share text are gone. "About 25–35 minutes" is kept.
@@ -83,13 +114,22 @@ One session per participant. The id is internal and never shown (no participant 
 4. **Colours and buttons:** buttons are cobalt (#2440C8), not #B03A0B. Selected cards keep the 2 px outline, tick and topic tint.
 5. **Postcard:** the sky and stamp use the new sunrise, and the name is white on it. The layers, rules and fallbacks are unchanged.
 6. The "Pedagogy Playcards" section of the document is left out, as asked.
+7. **Small labels removed:** the capital topic tags above questions ("GOVERNANCE" and so on, and "WHERE THE RIVER BEGINS"), the "Your learning space" caption and the "Shape complete" pill. "TURNING POINTS" is now an ordinary heading, and the badges read "Main", "Also", "Most often". On the landing page, "A speculative design space" and the tagline are one sentence, and "Design as inquiry." sits under the statement.
+8. **Picture band:** it scrolls away with the page and no longer stays as a 64px strip over the answers (spec 5.1).
+9. **Skip** is hidden once something on the screen is answered. **Statements** scroll to the next one after a tap. Both can change the paradata (skips, time per screen), so compare with this in mind.
+10. **Layout of three screens:** on S04 the sentence starters sit under the text box; on S40 the headline box comes before the postcard, and the empty card says "Your headline will appear here" instead of showing the example; on S14 "Next part" is a full-width button.
+11. **S02:** the line "Shown after you agree." was a design note and is removed. **S36:** "Almost there." is the heading and the rest of the sentence is in text size.
+12. **S14:** the footer button reads "Next part" and opens parts 2 to 4 in turn; panels no longer close by themselves. This can change which parts people fill in.
+13. **Requirements** show quietly above Next before it is pressed. **Topics** says "Done", "Skipped" or "Not opened". **Option pictures** are larger (64px) with a little more contrast and colour, the same for every option.
+14. **Ending:** a line saying whether the answers arrived, and "Start a new one". **S38 without the AI:** the choices as labelled entries, with "Try writing the description again".
+15. **About this study** names the AI tool (Claude, made by Anthropic). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".
 
 ## Open items
 
 1. **Logo.** The temporary Futures of Learning logo was not in the project, so the app uses a small drawn sun mark and the name in type.
-2. **About this study** has no ethics approval number, AI provider details or contact email yet. The pack asks the research team to add them.
+2. **About this study** still needs the ethics approval number and a contact email: fill in `ethics` and `contact` in `src/content/landing.js` and they appear.
 3. **Team list:** "Mr. Soorya" has no role in the document, so none is shown.
-4. **Spark prompts.** The pack does not list "the 10 prompts". The ten in `SPARKS` were written for the build.
+4. **Spark prompts: questions for Sal.** (a) The black "question:" lines in three documents differ from the screens: S04 ("What do you want to experience ... that you cannot find anywhere else?"), S14 part 1 ("What do people explore, practise or create?") and part 4 ("What can people make, understand or change?"). The screens keep the storyboard wording, because only the numbered sentences are to be taken. (b) The red designer notes were ignored, as asked. If any of these are meant for the app, say so: a 50-character limit on turning points; the part 4 starter chips above the box, with every tap recorded; recording reorders as `MOM_STEP_reorders`; `HEADLINE_source` (the existing `HEADLINE_fallback` already says whether the summary supplied it); showing the current year where a prompt says 2026 (the same until January 2027). (c) The documents hold 144 numbered prompts; the red notes give higher counts for seven of them. Please confirm the lists are final before data collection, as adding or removing a prompt renumbers the ones after it.
 5. **Prompt P1** mentions the 2040 headline, but the headline is written after the summary.
 6. **S33 "Say more"** is in the storyboard but has no data field in the spec. It is saved as `TRD_note`.
 7. **S05 wording** says "walk into", which assumes a building. It is left as in the storyboard.

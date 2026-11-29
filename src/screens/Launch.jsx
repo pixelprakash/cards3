@@ -9,7 +9,7 @@ export default function Launch({ openAbout }) {
   const { session, resumed, startNew, reach, flush, noteDevice, dismissResume } = useSession();
   const navigate = useNavigate();
   const stopped = topicOf(session.furthest);
-  const back = resumed && session.consent?.ok && !session.submittedAt && displayName(session) && session.furthest !== "S01";
+  const back = resumed && session.consent?.ok && !session.submittedAt && session.furthest !== "S01";
 
   const start = () => {
     if (session.submittedAt) startNew();
@@ -21,7 +21,7 @@ export default function Launch({ openAbout }) {
 
   return (
     <LandingView
-      welcome={back ? { name: displayName(session), stopped: fill(stopped?.title ?? "the start", session) } : null}
+      welcome={back ? { name: displayName(session) || "your learning space", stopped: fill(stopped?.title ?? "the start", session) } : null}
       onBegin={start} onContinue={cont} onStartNew={() => { dismissResume(); startNew(); scrollTo(0, 0); }} onAbout={openAbout}
     />
   );

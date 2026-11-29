@@ -6,6 +6,7 @@ import { answerList } from "../summary/facts.js";
 import { useSummary } from "../summary/useSummary.js";
 import { summaryText, swap } from "../summary/text.js";
 import { AutoInput, Pencil } from "../components/ui.jsx";
+import Loader from "../components/Loader.jsx";
 
 // S38: Meet [Name]. The AI summary. The only place to change the name (one time), just before the postcard.
 export default function Summary() {
@@ -41,9 +42,18 @@ export default function Summary() {
         ) : ai?.status === "done" ? (
           text.split(/\n{2,}/).map((p, i) => <p key={i} className="story">{p}</p>)
         ) : ai?.status === "failed" ? (
-          <ul className="bullets">{answerList(session).map((l) => <li key={l}>{l}</li>)}</ul>
+          <>
+            <p className="lead">Here is what you chose for {name}.</p>
+            <dl className="choices">
+              {answerList(session).map((l) => { const at = l.indexOf(": "); return <div key={l}><dt>{l.slice(0, at)}</dt><dd>{l.slice(at + 2)}</dd></div>; })}
+            </dl>
+            <p><button type="button" className="linklike" onClick={() => run(true)}>Try writing the description again</button></p>
+          </>
         ) : (
-          <p className="story waiting">Writing…</p>
+          <>
+            <Loader label={`Writing about ${name}…`} />
+            <div className="skeleton" aria-hidden="true"><i /><i /><i /><i /></div>
+          </>
         )}
       </div>
       <div className="editbox">

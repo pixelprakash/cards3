@@ -33,33 +33,33 @@ export const STAGES = [
 ];
 
 export const TOPICS = [
-  { id: "name", stage: "imagine", title: "Working name", label: "", theme: "start", screens: ["S03"] },
-  { id: "opening", stage: "imagine", title: "Opening question", label: "", theme: "start", screens: ["S04"] },
-  { id: "learner", stage: "imagine", title: "First learner", label: "", theme: "start", screens: ["S05"] },
+  { id: "name", stage: "imagine", title: "Working name", theme: "start", screens: ["S03"] },
+  { id: "opening", stage: "imagine", title: "Opening question", theme: "start", screens: ["S04"] },
+  { id: "learner", stage: "imagine", title: "First learner", theme: "start", screens: ["S05"] },
 
-  { id: "gov", stage: "shape", title: "How decisions are made", label: "GOVERNANCE", theme: "gov", screens: ["S06", "S07"] },
-  { id: "mem", stage: "shape", title: "Joining and belonging", label: "MEMBERSHIP", theme: "mem", screens: ["S08", "S09"] },
-  { id: "people", stage: "shape", title: "People you learn, work or live with", label: "EDUCATORS AND ROLES", theme: "people", screens: ["S10", "S12"] },
-  { id: "org", stage: "shape", title: "How learning is organised", label: "LEARNING ORGANISATION", theme: "org", screens: ["S13"] },
-  { id: "spaces", stage: "shape", title: "Where learning happens", label: "LEARNING SPACES", theme: "spaces", screens: ["S15"] },
-  { id: "ped", stage: "shape", title: "A learning moment", label: "PEDAGOGY", theme: "ped", screens: ["S14"] },
+  { id: "gov", stage: "shape", title: "How decisions are made", theme: "gov", screens: ["S06", "S07"] },
+  { id: "mem", stage: "shape", title: "Joining and belonging", theme: "mem", screens: ["S08", "S09"] },
+  { id: "people", stage: "shape", title: "People you learn, work or live with", theme: "people", screens: ["S10", "S12"] },
+  { id: "org", stage: "shape", title: "How learning is organised", theme: "org", screens: ["S13"] },
+  { id: "spaces", stage: "shape", title: "Where learning happens", theme: "spaces", screens: ["S15"] },
+  { id: "ped", stage: "shape", title: "A learning moment", theme: "ped", screens: ["S14"] },
 
-  { id: "dis", stage: "deepen", title: "How subjects meet", label: "DISCIPLINARITIES", theme: "dis", screens: ["S18"], detail: true },
-  { id: "show", stage: "deepen", title: "Showing and recognising learning", label: "ASSESSMENT", theme: "show", screens: ["S19", "S20"], detail: true },
-  { id: "work", stage: "deepen", title: "Learning and work", label: "LEARNING AND WORK", theme: "work", screens: ["S22"], detail: true },
-  { id: "tech", stage: "deepen", title: "Technology and AI", label: "TECHNOLOGY AND AI", theme: "tech", screens: ["S24", "S25"], detail: true },
-  { id: "time", stage: "deepen", title: "Time and pathways", label: "TIME AND PATHWAYS", theme: "time", screens: ["S27"], detail: true },
-  { id: "else", stage: "deepen", title: "Anything else", label: "ANYTHING ELSE", theme: "else", screens: ["S29"], detail: true },
-  { id: "effort", stage: "deepen", title: "Effort and resources", label: "", theme: "act", screens: ["S30"] },
-  { id: "practices", stage: "deepen", title: "Familiar practices", label: "FAMILIAR PRACTICES", theme: "act", screens: ["S31"] },
-  { id: "first", stage: "deepen", title: "First practice", label: "FIRST PRACTICE", theme: "act", screens: ["S32"] },
-  { id: "tensions", stage: "deepen", title: "Tensions to balance", label: "TENSIONS", theme: "act", screens: ["S33"] },
-  { id: "begins", stage: "deepen", title: "How it begins", label: "WHERE THE RIVER BEGINS", theme: "act", screens: ["S35"] },
+  { id: "dis", stage: "deepen", title: "How subjects meet", theme: "dis", screens: ["S18"], detail: true },
+  { id: "show", stage: "deepen", title: "Showing and recognising learning", theme: "show", screens: ["S19", "S20"], detail: true },
+  { id: "work", stage: "deepen", title: "Learning and work", theme: "work", screens: ["S22"], detail: true },
+  { id: "tech", stage: "deepen", title: "Technology and AI", theme: "tech", screens: ["S24", "S25"], detail: true },
+  { id: "time", stage: "deepen", title: "Time and pathways", theme: "time", screens: ["S27"], detail: true },
+  { id: "else", stage: "deepen", title: "Anything else", theme: "else", screens: ["S29"], detail: true },
+  { id: "effort", stage: "deepen", title: "Effort and resources", theme: "act", screens: ["S30"] },
+  { id: "practices", stage: "deepen", title: "Familiar practices", theme: "act", screens: ["S31"] },
+  { id: "first", stage: "deepen", title: "First practice", theme: "act", screens: ["S32"] },
+  { id: "tensions", stage: "deepen", title: "Tensions to balance", theme: "act", screens: ["S33"] },
+  { id: "begins", stage: "deepen", title: "How it begins", theme: "act", screens: ["S35"] },
 
-  { id: "about", stage: "bring", title: "About you", label: "", theme: "life", screens: ["S36", "S37"] },
-  { id: "meet", stage: "bring", title: "Meet {name}", label: "", theme: "life", screens: ["S38"] },
-  { id: "look", stage: "bring", title: "Looking back on your re/imagining", label: "REFLECTION", theme: "life", screens: ["S39"] },
-  { id: "card", stage: "bring", title: "A postcard from 2040", label: "", theme: "life", screens: ["S40"] },
+  { id: "about", stage: "bring", title: "About you", theme: "life", screens: ["S36", "S37"] },
+  { id: "meet", stage: "bring", title: "Meet {name}", theme: "life", screens: ["S38"] },
+  { id: "look", stage: "bring", title: "Looking back on your re/imagining", theme: "life", screens: ["S39"] },
+  { id: "card", stage: "bring", title: "A postcard from 2040", theme: "life", screens: ["S40"] },
 ];
 
 // ---------- Screen order (spec section 2). S15 comes before S14. S18-S29 only on the "Add more detail" path. ----------
@@ -123,7 +123,7 @@ export const CHOICE = {
   S10: {
     kind: "main", prefix: "PEO", mainCol: "PEO_MAIN", max: 3, required: true, band: "first", own: "Add your own",
     q: "At {name}, who helps people learn?", hint: "Tap the group that helps most often first. Then add up to 2 more.",
-    badge: "MOST OFTEN", noneLabel: "No single group helps most often",
+    badge: "Most often", noneLabel: "No single group helps most often",
     options: [
       { code: "ACAD", img: 1, label: "Academic teachers" },
       { code: "PRAC", img: 2, label: "Practitioners from work" },
@@ -159,7 +159,7 @@ export const CHOICE = {
   S15: {
     kind: "main", prefix: "PLC", mainCol: "PLC_MAIN", max: 3, required: true, band: "first", own: "Add your own",
     q: "Where does learning happen at {name}?", hint: "Tap the main place first. Then add up to 2 more.",
-    badge: "MAIN",
+    badge: "Main",
     options: [
       { code: "CLASS", img: 1, label: "Classrooms" },
       { code: "STUDIO", img: 2, label: "Studios, workshops and labs" },
@@ -258,7 +258,7 @@ export const BEGINS = {
     { code: "NEED", label: "A need in the community or society" }, { code: "CRIS", label: "A crisis, such as a flood or job losses" },
     { code: "GAP", label: "Something important is missing in education" }, { code: "MISFIT", label: "Today's education does not work well for many people" },
     { code: "POSS", label: "A new possibility: technology, funding or law" }, { code: "DREAM", label: "A shared idea or dream" } ] },
-  turning: { label: "TURNING POINTS", example: "For example: The first group meets to repair homes after a flood.", max: 3 },
+  turning: { title: "Turning points", example: "For example: The first group meets to repair homes after a flood.", max: 3 },
 };
 
 // ---------- Other screens ----------
@@ -281,21 +281,6 @@ export const OPENING = {
   placeholder: "One sentence is enough.",
 };
 
-// PLACEHOLDER: the pack says "the 10 prompts" but does not list them. These ten are written for the build and
-// must be approved or replaced by Sal. Place-neutral (no buildings assumed).
-export const SPARKS = [
-  "Imagine the first morning. What is the first sound you hear?",
-  "A learner arrives who has never studied this way. What do they find?",
-  "What would you stop doing, if nobody would mind?",
-  "Picture a day when nothing is graded. What do people do instead?",
-  "Who would you most like to learn from, and where are they?",
-  "What does a mistake look like here, and what happens next?",
-  "Imagine ten years from now. What do the people who left remember?",
-  "What does it cost to take part, and who pays?",
-  "A stranger asks what you do all day. What do you say?",
-  "What is the smallest thing that would make this feel alive?",
-];
-
 export const PEDAGOGY = {
   q: "Picture one important moment of learning at {name}.",
   parts: [
@@ -311,7 +296,7 @@ export const PEDAGOGY = {
 };
 
 export const HALFWAY = {
-  badge: "Shape complete", heading: "{name} is taking shape.",
+  heading: "{name} is taking shape.",
   line: "You’ve imagined something new. A little more, and it comes to life. About 15 minutes more.",
   ask: "Add more detail, or continue to the activities.",
   detail: "Add more detail", cont: "Continue",

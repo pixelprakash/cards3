@@ -3,9 +3,9 @@ import Frame from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { PEDAGOGY } from "../content/screens.js";
 import { fill } from "../state/model.js";
-import { Chip, Cross, Heading, Stone, StoneAdd } from "../components/ui.jsx";
+import { Chip, Cross, Heading, Stone, StoneAdd, useReducedMotion } from "../components/ui.jsx";
 import { chosenGroups } from "./Choice.jsx";
-import { SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
 
 const P = PEDAGOGY;
 const blank = () => ({ ideas: [""], steps: ["", ""], who: null, whoPrefill: [], outcome: "", chips: [], sparks: 0, open: 1 });
@@ -20,7 +20,11 @@ export default function Pedagogy() {
   const prefill = chosenGroups(session);
   const who = a.who ?? prefill;
   const whoTouched = a.who !== null;
-  const spark = useSpark(() => set({ sparks: (a.sparks || 0) + 1 }));
+  const reduce = useReducedMotion();
+  const seeSpark = (part) => (n) => { track("S14", { changes: 1 }); setA("S14", (c) => { const x = { ...blank(), ...(c || {}) }; return { ...x, sparks: (x.sparks || 0) + 1, seen: { ...(x.seen || {}), [part]: addSeen(x.seen?.[part], n) } }; }); };
+  const spark1 = useSpark("S14P1", a.seen?.p1, seeSpark("p1"));
+  const spark2 = useSpark("S14P2", a.seen?.p2, seeSpark("p2"));
+  const spark4 = useSpark("S14P4", a.seen?.p4, seeSpark("p4"));
 
   // keep the record of what was filled in from earlier answers (to compare with the final list)
   useEffect(() => { if (a.whoPrefill.join("|") !== prefill.join("|") && !whoTouched) set({ whoPrefill: prefill }); /* eslint-disable-next-line */ }, [prefill.join("|")]);
@@ -38,17 +42,24 @@ export default function Pedagogy() {
     return filled[n] ? count(filled[n], part.unit) : part.empty;
   };
   const open = (n) => set({ open: a.open === n ? 0 : n });
-  const advance = (n) => { if (filled[n]) set({ open: n < 4 ? n + 1 : 0 }); };
+  // while a later part is still to come, the footer button opens it; the last one leaves the screen
+  const stepping = a.open >= 1 && a.open < 4;
+  const nextPart = () => {
+    const n = a.open + 1;
+    set({ open: n });
+    setTimeout(() => { const h = document.querySelector(`#h${n} button`); h?.focus({ preventScroll: true }); h?.closest(".pnl")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }, 80);
+    return false;
+  };
 
   return (
-    <Frame id="S14" band="first">
-      <Heading label="PEDAGOGY">{fill(P.q, session)}</Heading>
+    <Frame id="S14" band="first" primary={stepping ? "Next part" : "Next"} onNext={stepping ? nextPart : undefined}>
+      <Heading>{fill(P.q, session)}</Heading>
       <div className="panels">
         {P.parts.map((part) => {
           const n = part.id, isOpen = a.open === n;
           return (
-            <section key={n} className={`pnl${isOpen ? " open" : ""}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && isOpen && n !== 3) advance(n); }}>
-              <h2 className="pnl-h">
+            <section key={n} className={`pnl${isOpen ? " open" : ""}`}>
+              <h2 className="pnl-h" id={`h${n}`}>
                 <button type="button" aria-expanded={isOpen} aria-controls={`p${n}`} onClick={() => open(n)}>
                   <span className="pnl-t">{n}. {part.title}</span>
                   {!isOpen && <span className="pnl-s">{status(n)}</span>}
@@ -58,19 +69,20 @@ export default function Pedagogy() {
               {isOpen && (
                 <div id={`p${n}`} className="pnl-b">
                   {n === 1 && (<>
-                    <SparkCard spark={spark} />
+                    <SparkCard spark={spark1} />
                     {a.ideas.map((t, i) => (
-                      <div className="area row" key={i}>
+                      <div className={`area row${i === 0 ? " has-spark" : ""}`} key={i}>
                         <textarea className="field" rows={i === 0 ? 3 : 2} value={t} aria-label={`Idea ${i + 1}`}
                           onChange={(e) => set({ ideas: a.ideas.map((x, j) => (j === i ? e.target.value : x)) })} />
-                        {i === 0 && <SparkPill onClick={spark.show} />}
+                        {i === 0 && <SparkPill onClick={spark1.show} />}
                         {a.ideas.length > 1 && <button type="button" className="row-x" aria-label={`Remove idea ${i + 1}`} onClick={() => set({ ideas: a.ideas.filter((_, j) => j !== i) })}><Cross size={14} /></button>}
                       </div>
                     ))}
                     {a.ideas.length < 3 && <button type="button" className="stone chip-wide" onClick={() => set({ ideas: [...a.ideas, ""] })}><Stone /><span>Add an idea</span></button>}
                   </>)}
                   {n === 2 && (<>
-                    <Steps steps={a.steps} onChange={(steps) => set({ steps })} />
+                    <SparkCard spark={spark2} />
+                    <Steps steps={a.steps} onChange={(steps) => set({ steps })} firstExtra={<SparkPill onClick={spark2.show} />} />
                     {a.steps.length < 5 && <button type="button" className="stone chip-wide" onClick={() => set({ steps: [...a.steps, ""] })}><Stone /><span>Add a step</span></button>}
                   </>)}
                   {n === 3 && (<>
@@ -83,7 +95,11 @@ export default function Pedagogy() {
                     </div>
                   </>)}
                   {n === 4 && (<>
-                    <textarea className="field" rows={4} value={a.outcome} aria-label={part.title} onChange={(e) => set({ outcome: e.target.value })} />
+                    <SparkCard spark={spark4} />
+                    <div className="area has-spark">
+                      <textarea className="field" rows={4} value={a.outcome} aria-label={part.title} onChange={(e) => set({ outcome: e.target.value })} />
+                      <SparkPill onClick={spark4.show} />
+                    </div>
                     <div className="chips tight">
                       {P.outcomeChips.map((c) => (
                         <button key={c} type="button" className="chip" onClick={() => {
@@ -93,7 +109,6 @@ export default function Pedagogy() {
                       ))}
                     </div>
                   </>)}
-                  {n < 4 && <button type="button" className="linklike next-part" onClick={() => advance(n) || set({ open: n + 1 })}>Next part</button>}
                 </div>
               )}
             </section>
@@ -105,9 +120,9 @@ export default function Pedagogy() {
 }
 
 // Numbered steps. Drag to reorder (mouse), or use the arrows (touch and keyboard). × removes; numbers update.
-function Steps({ steps, onChange }) {
+function Steps({ steps, onChange, firstExtra }) {
   const drag = useRef(-1);
-  const move = (i, j) => { if (j < 0 || j >= steps.length) return; const a = [...steps]; const [x] = a.splice(i, 1); a.splice(j, 0, x); onChange(a); };
+  const move = (i, j) => { if (j < 0 || j >= steps.length || i === j) return; const a = [...steps]; const [x] = a.splice(i, 1); a.splice(j, 0, x); onChange(a); };
   return (
     <ol className="steps">
       {steps.map((t, i) => (
@@ -120,6 +135,7 @@ function Steps({ steps, onChange }) {
             <button type="button" aria-label={`Move step ${i + 1} down`} disabled={i === steps.length - 1} onClick={() => move(i, i + 1)}>↓</button>
             {steps.length > 1 && <button type="button" aria-label={`Remove step ${i + 1}`} onClick={() => onChange(steps.filter((_, j) => j !== i))}><Cross size={14} /></button>}
           </span>
+          {i === 0 && <span className="step-spark">{firstExtra}</span>}
         </li>
       ))}
     </ol>

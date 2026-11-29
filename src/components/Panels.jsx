@@ -2,7 +2,7 @@ import { useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { STAGES } from "../content/screens.js";
 import { PlaceIcon } from "./World.jsx";
-import { canOpen, progress, stageOf, themeOf, topicState, topicsOf } from "../flow/flow.js";
+import { canOpen, progress, stageOf, themeOf, topicNote, topicState, topicsOf } from "../flow/flow.js";
 import { displayName, fill } from "../state/model.js";
 import { Tick, Cross } from "./ui.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -41,12 +41,13 @@ export function ProgressLine({ id }) {
 export function TopicRow({ t, state, onOpen, current }) {
   const { session } = useSession();
   const open = state !== "todo";
+  const note = topicNote(t, session, state);
   return (
     <li>
       <button type="button" className={`trow ${state}${current ? " here" : ""}`} onClick={() => open && onOpen(t)} aria-current={current ? "step" : undefined} aria-disabled={!open || undefined}>
         <PlaceIcon scene={t.id === "meet" ? "meet" : t.id === "about" ? "about" : t.id === "look" ? "look" : t.id === "card" ? "launch" : t.id} />
         <span className="ttl">{fill(t.title, session)}</span>
-        {state === "done" && <span className="done-tag">Done</span>}
+        {note && <span className={`done-tag${note === "Done" ? "" : " quiet-tag"}`}>{note}</span>}
       </button>
     </li>
   );

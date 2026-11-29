@@ -18,7 +18,7 @@ function Field() {
       <p className="muted">You can change it later.</p>
       <input className="field serif" type="text" value={v} maxLength={46} placeholder={EXAMPLE} autoComplete="off" autoCapitalize="words" spellCheck={false}
         aria-label="Working name" aria-invalid={hint ? true : undefined} aria-describedby={hint ? "hintline" : undefined} onChange={(e) => set(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") next(); }} />
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) next(); }} />
     </>
   );
 }

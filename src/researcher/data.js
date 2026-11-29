@@ -1,5 +1,6 @@
 // Turns stored sessions into rows (one wide row per participant, or one long row per answer) with the spec's answer codes,
 // and builds the readable labels the dashboard shows. Everything here is plain functions, so it can be tested without a browser.
+import { SPARK_SET } from "../content/sparks.js";
 import { ASSESSMENT, BEGINS, CHOICE, JARS, PRACTICES, STATEMENTS, TENSIONS } from "../content/screens.js";
 import { columns } from "../flow/choice.js";
 import { ORDER } from "../content/screens.js";
@@ -10,6 +11,11 @@ const clip = (s, n) => String(s ?? "").slice(0, n);
 const ASM = Object.fromEntries(ASSESSMENT.rows.map((r) => [r.id, r]));
 
 // ---- one wide row ----
+export const sparksSeen = (s) => {
+  const a = s.a || {};
+  return [["S04", a.S04?.seen], ["S14P1", a.S14?.seen?.p1], ["S14P2", a.S14?.seen?.p2], ["S14P4", a.S14?.seen?.p4], ["S29", a.S29?.seen], ["S32", a.S32?.seen], ["S35", a.S35?.seen], ["S40", a.S40?.seen]].map(([k, v]) => [k, Array.isArray(v) ? v : []]);
+};
+
 export function wide(s) {
   const a = s.a || {}, r = {};
   Object.assign(r, {
@@ -62,6 +68,9 @@ export function wide(s) {
   r.AI_status = ai.status || ""; r.AI_text = ai.text || ""; r.AI_edit_text = ai.editText || ""; r.AI_edited = ai.edited ? 1 : 0; r.AI_model = ai.model || ""; r.AI_prompt_version = ai.promptVersion || "";
   r.REF_POS = a.S39?.pos || ""; r.REF_DIFF = a.S39?.diff || "";
   r.HEADLINE_text = a.S40?.headline || ""; r.HEADLINE_used = a.S40?.headlineUsed || ""; r.HEADLINE_fallback = a.S40?.fallback ? 1 : 0;
+  // which spark prompts were seen, by their numbers in the documents, in the order shown; the set says which version of the documents
+  for (const [key, list] of sparksSeen(s)) r[`${key}_sparks_seen`] = list.join("; ");
+  r.spark_set = sparksSeen(s).some(([, l]) => l.length) ? SPARK_SET : "";
   r.PC_PLACE = s.postcard?.place || ""; r.PC_PEOPLE = s.postcard?.people || ""; r.PC_GOV = s.postcard?.gov || ""; r.PC_JAR = s.postcard?.jar || ""; r.PC_SEED = s.postcard?.seed ?? "";
   r.invite_tapped = s.end?.invite ? 1 : 0; r.download_format = s.end?.download || ""; r.email_left = s.end?.emailLeft ? 1 : 0;
   // paradata

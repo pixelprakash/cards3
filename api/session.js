@@ -3,6 +3,7 @@
 //   POST   /api/session   { user, password }    -> 200 and a signed, HttpOnly cookie, or 401
 //   DELETE /api/session   sign out
 import { checkCredentials, sessionCookie, clearCookie, currentUser, signInEnabled } from "./_auth.js";
+import { count, ipOf } from "./_limit.js";
 
 const json = (res, status, body) => {
   res.setHeader("cache-control", "no-store");
@@ -22,6 +23,8 @@ export default async function handler(req, res) {
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
     const { user = "", password = "" } = body || {};
     if (typeof user !== "string" || typeof password !== "string" || user.length > 100 || password.length > 200) return json(res, 400, { error: "Invalid request." });
+    // Ten tries in ten minutes from one address, and a ceiling over all addresses together, so guessing gets nowhere
+    if ((await count(`signin:${ipOf(req)}`)) > 10 || (await count("signin:all")) > 200) return json(res, 429, { error: "Too many sign-in tries. Wait 10 minutes, then try again." });
     if (!checkCredentials(user.trim(), password)) {
       await wait(700);   // slows down guessing
       return json(res, 401, { error: "The user ID or password is not right." });

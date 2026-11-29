@@ -1,6 +1,7 @@
+import { SPARK_SET, SPARK_SETS, promptsOf } from "../content/sparks.js";
 // Downloads: CSV (with a UTF-8 mark so Excel shows every script correctly, and cells that start with = + - @ are made safe),
 // JSON and Excel. A download never leaves the browser.
-import { long, table, labelOf } from "./data.js";
+import { long, table, labelOf, sparksSeen } from "./data.js";
 import { overview } from "./metrics.js";
 
 // A cell that starts with = + - @ (or a tab or return) could run as a formula when the file is opened. A leading apostrophe stops that.
@@ -27,5 +28,12 @@ export async function downloadXlsx(sessions) {
   const info = [["Futures of Learning: export"], ["Exported", new Date().toISOString()], ["Participants started", o.started], ["Submitted", o.submitted],
     ["Participants sheet", "One row per participant, with the answer codes from the design spec (for example GOV_Q1, TOK_P, TRD_OPEN_lean) and paradata (t_ = seconds on a screen, skips_, vtaps_ = taps on Next without a required answer, changes_)."],
     ["Answers sheet", "One row per answer that has a value."], ["Emails", "Emails are kept apart and are not in this file."]];
-  save(buildXlsx([{ name: "Read me", rows: info, widths: [28, 100] }, { name: "Participants", rows: wideRows }, { name: "Answers", rows: longRows, widths: [16, 14, 22, 60, 60] }]), `futures-of-learning-${day()}.xlsx`);
+  // every spark prompt with its number, to read the ..._sparks_seen columns against
+  const sparkRows = [["Column", "Prompt number", "Prompt", "Seen by", "Prompt set"]];
+  for (const key of Object.keys(SPARK_SETS)) {
+    const seenBy = new Map();
+    for (const s of sessions) for (const [k, list] of sparksSeen(s)) if (k === key) for (const n of list) seenBy.set(n, (seenBy.get(n) || 0) + 1);
+    for (const p of promptsOf(key)) sparkRows.push([`${key}_sparks_seen`, p.id, safeCell(p.text), seenBy.get(p.id) || 0, SPARK_SET]);
+  }
+  save(buildXlsx([{ name: "Read me", rows: info, widths: [28, 100] }, { name: "Participants", rows: wideRows }, { name: "Answers", rows: longRows, widths: [16, 14, 22, 60, 60] }, { name: "Spark prompts", rows: sparkRows, widths: [22, 14, 90, 10, 12] }]), `futures-of-learning-${day()}.xlsx`);
 }

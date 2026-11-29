@@ -3,12 +3,15 @@
 import assert from "node:assert/strict";
 import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { unzipSync } from "fflate";
+import { createHash } from "node:crypto";
 import * as C from "../src/content/screens.js";
 import { addOwn, toggle, empty, badgeFor, columns } from "../src/flow/choice.js";
-import { check, missingRequired } from "../src/flow/required.js";
-import { visible, progress, nextOf, prevOf, canOpen, topicOf, sceneFor, landmarks } from "../src/flow/flow.js";
+import { check, hasAnswer, missingRequired } from "../src/flow/required.js";
+import { visible, progress, nextOf, prevOf, canOpen, topicOf, sceneFor, landmarks, topicNote } from "../src/flow/flow.js";
 import { newSession, repair, shuffled } from "../src/state/model.js";
 import { sanitisePatch, merge } from "../api/_record.js";
+import { deliver, leftover, flat, hashes } from "../src/state/sync.js";
+import { sameSite, count } from "../api/_limit.js";
 import { wide, table, long } from "../src/researcher/data.js";
 import { makeSamples } from "../src/researcher/sample.js";
 import * as M from "../src/researcher/metrics.js";
@@ -19,6 +22,7 @@ import { ratio, aa } from "../src/flow/contrast.js";
 import { facts } from "../src/summary/facts.js";
 import { ALT, LANDMARKS, sceneSVG, iconSVG } from "../src/art/scene.js";
 import { STUDY } from "../src/content/landing.js";
+import { SPARK_SETS, promptsOf } from "../src/content/sparks.js";
 
 let n = 0;
 const pending = [];
@@ -88,11 +92,11 @@ t("text and button colours pass WCAG AA after the darkening step", () => {
 });
 
 // ---------- picking rules ----------
-const cfg = { kind: "main", max: 3, badge: "MAIN", options: [{ code: "A", label: "Apple" }, { code: "B", label: "Bee" }, { code: "C", label: "Cat" }, { code: "D", label: "Dog" }] };
+const cfg = { kind: "main", max: 3, badge: "Main", options: [{ code: "A", label: "Apple" }, { code: "B", label: "Bee" }, { code: "C", label: "Cat" }, { code: "D", label: "Dog" }] };
 t("first tap = main, next taps = also, remove moves the next up", () => {
   let a = empty(); for (const c of ["B", "A", "C"]) a = toggle(cfg, a, c).ans;
-  assert.equal(badgeFor(cfg, a, "B"), "MAIN"); assert.equal(badgeFor(cfg, a, "A"), "ALSO");
-  a = toggle(cfg, a, "B").ans; assert.equal(badgeFor(cfg, a, "A"), "MAIN");
+  assert.equal(badgeFor(cfg, a, "B"), "Main"); assert.equal(badgeFor(cfg, a, "A"), "Also");
+  a = toggle(cfg, a, "B").ans; assert.equal(badgeFor(cfg, a, "A"), "Main");
 });
 t("at the limit a tap swaps nothing and says so; an own option releases the earliest", () => {
   let a = empty(); for (const c of ["A", "B", "C"]) a = toggle(cfg, a, c).ans;
@@ -100,7 +104,7 @@ t("at the limit a tap swaps nothing and says so; an own option releases the earl
   const r = addOwn(cfg, a, "Mine"); assert.deepEqual(r.ans.sel, ["B", "C", "OWN"]); assert.match(r.msg, /replaced “Apple”/);
 });
 t("a custom option is selected when added, and becomes MAIN when it is the first", () => {
-  const r = addOwn(cfg, empty(), "A river"); assert.deepEqual(r.ans.sel, ["OWN"]); assert.equal(badgeFor(cfg, r.ans, "OWN"), "MAIN");
+  const r = addOwn(cfg, empty(), "A river"); assert.deepEqual(r.ans.sel, ["OWN"]); assert.equal(badgeFor(cfg, r.ans, "OWN"), "Main");
 });
 t("duplicate custom options are refused (spec 14)", () => { assert.equal(addOwn(cfg, empty(), " apple ").ok, false); });
 t("own option is limited to 50 characters", () => { assert.equal(addOwn(cfg, empty(), "x".repeat(80)).ans.own.length, 50); });
@@ -170,6 +174,83 @@ t("server merges patches, and a submit counts only with the required answers", (
   const half = sanitisePatch({ id: "sabc12345", rev: 1, set: { consent: f.consent, submittedAt: "2026-11-23T10:00:00Z" } }); const o2 = merge(null, half);
   assert.equal(o2.complete, false); assert.ok(o2.data.incomplete.includes("S06")); assert.equal(o2.data.submittedAt, null);
   const next = merge(out.data, sanitisePatch({ id: "sabc12345", rev: 2, set: { "a.S06": { sel: ["ALL"] } } })); assert.equal(next.data.a.S06.sel[0], "ALL"); assert.equal(next.data.a.S05.sel[0], "START");
+});
+
+t("Skip is offered only while a screen is empty: order shown and panel state are not answers", () => {
+  const s = newSession(); assert.equal(hasAnswer("S12", s), false);
+  s.a = { S12: { sel: [], own: "", none: false, shown: ["A", "B"] }, S14: { ideas: [""], steps: ["", ""], who: null, whoPrefill: ["Fellow learners"], outcome: "", chips: [], sparks: 1, open: 2 }, S39: { pos: "  ", diff: "" } };
+  for (const id of ["S12", "S14", "S39"]) assert.equal(hasAnswer(id, s), false, id);
+  s.a.S12.sel = ["A"]; s.a.S14.ideas = ["maps"]; s.a.S39.diff = "time";
+  for (const id of ["S12", "S14", "S39"]) assert.equal(hasAnswer(id, s), true, id);
+});
+t("every font size in the app's styles is in rem, a scale token or a large display clamp, never small pixels", () => {
+  const css = readFileSync("src/styles/app.css", "utf8");
+  const small = [...css.matchAll(/font(?:-size)?:[^;{}]*?(?<![\d.])(\d+(?:\.\d+)?)px/g)].filter((m) => Number(m[1]) < 22 && !/\.grip/.test(css.slice(css.lastIndexOf("\n", m.index), m.index)));
+  assert.deepEqual(small.map((m) => m[0]), []);
+});
+
+// a stand-in for the server's rule: a patch is applied only if its number is newer than the one held
+const fakeServer = (held) => { const log = []; return { log, send: async ({ rev, set }) => { if (rev <= held.rev) return { r: "ok", data: { ok: true, duplicate: true, rev: held.rev } }; held.rev = rev; Object.assign(held.set, set); log.push(rev); return { r: "ok", data: { ok: true } }; } }; };
+t("a save the server ignores as old is sent again with a newer number, so nothing is lost", async () => {
+  const held = { rev: 14, set: {} }, s = fakeServer(held);
+  const r = await deliver({ id: "sabc12345", rev: 1, set: { "a.S39": { pos: "late words" } } }, s.send);
+  assert.equal(r.r, "ok"); assert.equal(r.rev, 15); assert.equal(held.set["a.S39"].pos, "late words");
+  const down = await deliver({ id: "sabc12345", rev: 3, set: {} }, async () => ({ r: "retry" })); assert.equal(down.r, "retry");
+});
+t("a session left behind keeps what it owes, and nothing is ever owed without consent", () => {
+  const s = newSession(); s.a = { S04: { text: "one two three" } };
+  assert.equal(leftover(s, {}, 4), null);
+  s.consent = { ok: true }; const owed = leftover(s, {}, 4); assert.equal(owed.rev, 6); assert.ok(owed.set["a.S04"]);
+  assert.equal(leftover(s, hashes(flat(s)), 4), null);
+});
+t("Topics says Done only for answered topics", () => {
+  const s = newSession(); s.furthest = "S40"; const topic = (id) => C.TOPICS.find((x) => x.id === id);
+  assert.equal(topicNote(topic("dis"), s, "done"), "Not opened");
+  s.para.screens.S18 = { visits: 1 }; assert.equal(topicNote(topic("dis"), s, "done"), "Skipped");
+  s.a.S18 = { sel: ["X"] }; assert.equal(topicNote(topic("dis"), s, "done"), "Done");
+  assert.equal(topicNote(topic("dis"), s, "current"), "");
+});
+t("server limits: only this site may ask for a summary, and attempts are counted", async () => {
+  const req = (origin) => ({ headers: { origin, host: "futures.example" } });
+  assert.equal(sameSite(req("https://futures.example")), true); assert.equal(sameSite(req("https://other.example")), false); assert.equal(sameSite(req(undefined)), false);
+  assert.equal(await count("check:one"), 1); assert.equal(await count("check:one"), 2); assert.equal(await count("check:two"), 1);
+});
+
+t("the spark list is the one checked against the documents on 29 Nov 2026: 144 prompts, unchanged", () => {
+  const lists = Object.entries(SPARK_SETS).map(([k, v]) => [k, v.prompts]);
+  assert.deepEqual(lists.map(([k, v]) => [k, v.length]), [["S04", 22], ["S14P1", 19], ["S14P2", 21], ["S14P4", 22], ["S29", 17], ["S32", 11], ["S35", 13], ["S40", 19]]);
+  assert.equal(createHash("sha256").update(JSON.stringify(lists)).digest("hex"), "c536ebf8a106db691f2288aa8cb321a0a756873fdbf3800367d5f8b88cbef3ab", "the prompts changed: regenerate from the documents, bump SPARK_SET, then update this fingerprint");
+});
+if (existsSync("src/Prompts")) t("spark prompts are exactly the numbered sentences of the documents; nothing in red and no group heading is in the app", () => {
+  const unxml = (x) => x.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  const isRed = (run) => { const v = run.match(/<w:color w:val="([0-9A-Fa-f]{6})"/)?.[1]; return Boolean(v) && parseInt(v.slice(0, 2), 16) > 150 && parseInt(v.slice(2, 4), 16) < 100 && parseInt(v.slice(4), 16) < 100; };
+  const textOf = (runs) => runs.map((r) => [...r.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("")).join("");
+  const app = readFileSync("src/content/sparks.js", "utf8");
+  let total = 0;
+  for (const [key, set] of Object.entries(SPARK_SETS)) {
+    const zip = unzipSync(new Uint8Array(readFileSync(`src/Prompts/${set.source}`)));
+    const dec = (n) => new TextDecoder().decode(zip[n]);
+    const decimal = new Set();   // the numbering ids that count 1, 2, 3
+    const kinds = new Map([...dec("word/numbering.xml").matchAll(/<w:abstractNum [^>]*w:abstractNumId="(\d+)"[\s\S]*?<w:numFmt w:val="(\w+)"/g)].map((m) => [m[1], m[2]]));
+    for (const m of dec("word/numbering.xml").matchAll(/<w:num w:numId="(\d+)"[^>]*>[\s\S]*?<w:abstractNumId w:val="(\d+)"/g)) if (kinds.get(m[2]) === "decimal") decimal.add(m[1]);
+    const numbered = [], red = [];
+    for (const p of dec("word/document.xml").split("</w:p>")) {
+      const runs = p.match(/<w:r[ >][\s\S]*?<\/w:r>/g) || [];
+      const black = unxml(textOf(runs.filter((r) => !isRed(r)))).trim(), inRed = unxml(textOf(runs.filter(isRed))).trim();
+      if (inRed) red.push(inRed);
+      if (black && decimal.has(p.match(/<w:numId w:val="(\d+)"/)?.[1])) numbered.push(black);
+    }
+    assert.deepEqual(set.prompts, numbered, `${key} differs from ${set.source}`);
+    for (const line of red) if (line.length > 12) assert.ok(!app.includes(line), `${key}: red text is in the app: ${line.slice(0, 60)}`);
+    total += numbered.length;
+  }
+  assert.equal(total, 144);
+});
+else console.log("note: src/Prompts is not here (it is kept out of the repository), so the word-for-word comparison with the documents was skipped.");
+t("the export carries the numbers of the spark prompts each person saw", () => {
+  const s = filled(); s.a.S04 = { ...s.a.S04, seen: [4, 18, 2] }; s.a.S14 = { ideas: ["maps"], steps: ["a", "b"], seen: { p1: [7], p2: [], p4: [3, 15] } }; s.a.S40 = { headline: "", headlineUsed: "A line", fallback: true };
+  const w = wide(s); assert.equal(w.S04_sparks_seen, "4; 18; 2"); assert.equal(w.S14P1_sparks_seen, "7"); assert.equal(w.S14P4_sparks_seen, "3; 15"); assert.equal(w.S32_sparks_seen, ""); assert.equal(w.HEADLINE_fallback, 1);
+  assert.equal(hasAnswer("S29", { a: { S29: { text: "", seen: [1], sparks: 1 } } }), false);
 });
 
 // ---------- exports ----------

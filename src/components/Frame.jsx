@@ -1,56 +1,40 @@
 // One screen's frame: painting band, the question area, and the footer (Back, Skip, Next).
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { nextOf, prevOf, topicOf, stageOf, sceneFor, landmarks } from "../flow/flow.js";
 import World from "./World.jsx";
 import { useFreshLandmarks, useWide } from "../hooks.js";
-import { check, REQUIRED_SCREENS } from "../flow/required.js";
-import { BAND, TOPICS } from "../content/screens.js";
+import { check, hasAnswer, REQUIRED_SCREENS, RULES } from "../flow/required.js";
+import { BAND, CHOICE, TOPICS } from "../content/screens.js";
 import { fill, displayName } from "../state/model.js";
-import { useReducedMotion } from "./ui.jsx";
+import { sceneURL, useReducedMotion } from "./ui.jsx";
 
 export const FrameCtx = createContext(null);
 export const useFrame = () => useContext(FrameCtx);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// One small warm light when a topic is finished (spec 5.1). It plays over the next screen and never holds it back.
+function warmLight() {
+  const el = document.createElement("span");
+  el.className = "warm-light"; el.setAttribute("aria-hidden", "true");
+  document.body.appendChild(el); setTimeout(() => el.remove(), 700);
+}
+const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+let movedAt = 0;   // a quick double tap must not press Next on the screen that has just arrived
 // Play a CSS animation again without re-creating the element (so typing and focus are not lost)
 function retrigger(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
+// The place, above the question on a phone. It scrolls away with the page: no script runs while scrolling.
 function Band({ id, done }) {
   const fresh = useFreshLandmarks(done, id);
-  const el = useRef(null);
-  const reduce = useReducedMotion();
-  // The band collapses to 64 px as the page is scrolled (spec 5.1). It stays pinned under the top bar.
-  // Its full height is measured once (and on resize); a scroll only sets one CSS variable, so it never forces a layout.
-  useLayoutEffect(() => {
-    let raf = 0, H = 0, room = 0;
-    const measure = () => {
-      const b = el.current; if (!b) return;
-      b.style.removeProperty("--bh"); H = b.offsetHeight;
-      room = document.documentElement.scrollHeight - innerHeight;   // a short page does not collapse
-      apply();
-    };
-    const apply = () => {
-      raf = 0;
-      const b = el.current; if (!b) return;
-      const y = Math.min(scrollY, Math.max(0, Math.min(Math.max(0, H - 64), room - 4)));
-      b.style.setProperty("--bh", `${H - y}px`);
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(apply); };
-    measure();
-    const t = setTimeout(measure, 400);   // the page may have grown after fonts and images arrived
-    addEventListener("scroll", on, { passive: true }); addEventListener("resize", measure);
-    return () => { clearTimeout(t); removeEventListener("scroll", on); removeEventListener("resize", measure); cancelAnimationFrame(raf); };
-  }, [id]);
   return (
-    <div className="band" ref={el}>
+    <div className="band">
       <World key={sceneFor(id)} scene={sceneFor(id)} done={done} fresh={fresh} />
     </div>
   );
 }
 
 export default function Frame({
-  id, band = "first", noBand, children, primary = "Next", footer = true, skippable, onNext, hint: hintOverride, onInvalid, backLabel = "Back", noBack, extraRight, bodyClass = "",
+  id, band = "first", noBand, children, primary = "Next", footer = true, skippable, onNext, hint: hintOverride, onInvalid, backLabel = "Back", noBack, extraRight, bodyClass = "", status,
 }) {
   const { session, track, reach, flush, update } = useSession();
   const navigate = useNavigate();
@@ -59,12 +43,11 @@ export default function Frame({
   const wide = useWide();
   const [hint, setHint] = useState("");
   const btn = useRef(null), bodyEl = useRef(null);
-  const [light, setLight] = useState(false);
-  const busy = useRef(false);
   const [arrival, setArrival] = useState("");
 
   const topic = topicOf(id);
-  const optional = skippable ?? !REQUIRED_SCREENS.includes(id);
+  // Skip is only a choice while there is nothing to keep: once something is answered, Next is the one way forward
+  const optional = (skippable ?? !REQUIRED_SCREENS.includes(id)) && !hasAnswer(id, session);
 
   // arrival lines (spec section 7): shown once, for 2.5 s, then they fade
   useEffect(() => {
@@ -77,6 +60,13 @@ export default function Frame({
     setArrival(text);
     const t = setTimeout(() => setArrival(""), 2500);
     return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // the next screen's option pictures are fetched while this one is being read, so its cards never pop in
+  useEffect(() => {
+    const to = nextOf(session, id), cfg = CHOICE[to];
+    if (cfg) for (const o of cfg.options) new Image().src = sceneURL(to, o.img);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -97,7 +87,7 @@ export default function Frame({
   const go = useCallback((to, fwd = true) => navigate(to === "/" ? "/" : `/s/${to}`, { state: { fwd } }), [navigate]);
 
   const next = useCallback(async () => {
-    if (busy.current) return;
+    if (performance.now() - movedAt < 350) return;
     const bad = hintOverride?.() ?? check(id, session);
     if (bad) {
       setHint(bad); retrigger(btn.current, "shake"); retrigger(bodyEl.current, "pulse");
@@ -108,12 +98,10 @@ export default function Frame({
     if (onNext) { const r = await onNext(); if (r === false) return; if (typeof r === "string") { go(r); return; } }
     const to = nextOf(session, id);
     if (!to) return;
-    busy.current = true;
+    movedAt = performance.now();
     reach(to);
     flush();
-    const last = topic && topic.screens[topic.screens.length - 1] === id;
-    if (last && !reduce) { setLight(true); await sleep(600); }   // one small warm light for 0.6 s (spec 5.1)
-    busy.current = false;
+    if (topic && topic.screens[topic.screens.length - 1] === id && !reduce) warmLight();
     go(to);
   }, [id, session, hintOverride, onNext, onInvalid, topic, reduce, go, reach, track, flush]);
 
@@ -129,23 +117,42 @@ export default function Frame({
   // the hint goes away when the participant answers
   useEffect(() => { if (hint && !check(id, session)) setHint(""); }, [session, id, hint]);
 
+  // Keyboard: Ctrl or ⌘ with Enter is Next from anywhere, including inside a text box. Enter on its own is Next only when
+  // nothing that Enter would press has the focus (just after the page opens), so it never overrides a card or a button.
+  const nextRef = useRef(next); nextRef.current = next;
+  useEffect(() => {
+    if (!footer) return;
+    const onKey = (e) => {
+      if (e.key !== "Enter" || e.repeat || e.isComposing || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      const resting = e.target === document.body || e.target.id === "q" || e.target.id === "main";
+      if (!(e.ctrlKey || e.metaKey) && !resting) return;
+      e.preventDefault(); nextRef.current();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [footer]);
+
+  // what this screen still needs, said quietly before Next is pressed (pressing it too early turns it into the alert)
+  const need = REQUIRED_SCREENS.includes(id) && check(id, session) ? RULES[id] || check(id, session) : null;
+
   const ctx = { next, skip, back, go, setHint, hint };
   return (
     <FrameCtx.Provider value={ctx}>
       <section className={`screen ${noBand || wide ? "noband" : ""} ${bodyClass}`} style={{ "--share": BAND[band] }} data-screen={id} aria-labelledby="q" key={id}>
         {!noBand && !wide && <Band id={id} done={landmarks(session)} />}
-        {light && !reduce && <span className="warm-light" aria-hidden="true" />}
-        {arrival && <p className="arrival" role="status">{arrival}</p>}
+          {arrival && <p className="arrival" role="status">{arrival}</p>}
         <div className="body" ref={bodyEl}>{children}</div>
         {footer && (
           <footer className="foot">
-            {hint ? <p className="hintline" id="hintline" role="alert">{hint}</p> : <span />}
+            {hint ? <p className="hintline" id="hintline" role="alert">{hint}</p>
+              : status !== undefined || REQUIRED_SCREENS.includes(id) ? <p className="statusline" role="status">{status || need || ""}</p> : <span />}
             <div className="foot-row">
-              {!noBack ? <button type="button" className="back" onClick={back}>‹ {backLabel}</button> : <span />}
+              {!noBack ? <button type="button" className="back" onClick={back}><span className="back-arrow" aria-hidden="true">←</span>{backLabel}</button> : <span />}
               <span className="foot-right">
                 {extraRight}
                 {optional && <button type="button" className="skip" onClick={skip}>Skip</button>}
-                <button type="button" ref={btn} className="btn primary go" onClick={next}>{primary}<span className="arrow" aria-hidden="true">→</span></button>
+                <span className="keyhint" aria-hidden="true">{MOD} + Enter</span>
+                <button type="button" ref={btn} className="btn primary go" onClick={next} aria-keyshortcuts="Control+Enter Meta+Enter">{primary}<span className="arrow" aria-hidden="true">→</span></button>
               </span>
             </div>
           </footer>

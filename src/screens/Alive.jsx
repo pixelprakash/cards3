@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { ALIVE } from "../content/screens.js";
 import { BRAND, STUDY } from "../content/landing.js";
@@ -15,7 +16,9 @@ import { fallbackHeadline } from "./PostcardScreen.jsx";
 
 // S42: [Name] is alive! The end. S41 is merged in. No participant code, no withdrawal. An internal session id is kept, never shown.
 export default function Alive() {
-  const { session, update, flush } = useSession();
+  const { session, update, flush, startNew, submitState } = useSession();
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
   const reduce = useReducedMotion();
   const wide = useWide();
   const name = displayName(session);
@@ -74,6 +77,18 @@ export default function Alive() {
       <div className={`body alive-body${phase === "done" ? " show" : ""}`}>
         <h1 id="q" className="q big" tabIndex={-1}>{fill(ALIVE.heading, session)}</h1>
         <p className="lead">{ALIVE.line}</p>
+        {submitState === "failed" || submitState === "refused" ? (
+          <div className="receipt warn" role="alert">
+            {submitState === "failed" ? (
+              <>
+                <p><b>Your answers haven’t reached the research team yet.</b> They are kept on this device and we are still trying. Please keep this page open.</p>
+                <p><button type="button" className="btn ghost small" onClick={flush}>Try again now</button></p>
+              </>
+            ) : <p><b>Your answers could not be saved.</b> Please tell the research team.</p>}
+          </div>
+        ) : (
+          <p className="receipt" role="status">{submitState === "sent" ? "✓ Your answers have reached the research team." : "Sending your answers…"}</p>
+        )}
         <div className={`flipper${flip ? " front" : ""}`}>
           <canvas ref={back} className="pc side-back" role="img" aria-label={`The back of the postcard. ${headline}. From ${name}, 2040. To Today.`} width="1500" height="1000" aria-hidden={flip} />
           <div className="side-front" aria-hidden={!flip}><FrontCanvas front={front} label="The front of the postcard, made from your answers" /></div>
@@ -97,6 +112,8 @@ export default function Alive() {
             </div>
           )}
           {shareMsg && <p className="note" role="status">{shareMsg}</p>}
+          {/* on a shared phone or laptop, the next person must be able to begin without seeing this one's postcard */}
+          <button type="button" className="btn ghost wide" onClick={() => setLeaving(true)}>Start a new one</button>
         </div>
         <section className="alive-study" aria-labelledby="alive-study">
           <h2 id="alive-study" className="h2">{STUDY.title}</h2>
@@ -104,6 +121,16 @@ export default function Alive() {
           <p className="alive-team"><b>{STUDY.department}</b><br />{STUDY.team.map((t) => (t.role ? `${t.name}, ${t.role}` : t.name)).join(" · ")}</p>
         </section>
       </div>
+      <Dialog open={leaving} onClose={() => setLeaving(false)} label="Start a new one" className="small-sheet">
+        <div className="dl">
+          <h2 className="h2">Start a new one?</h2>
+          <p className="muted small">This postcard will be removed from this device. Download it first if you want to keep it.{submitState === "sent" ? "" : " Answers not yet sent stay on this device and will be sent later."}</p>
+          <div className="dl-btns">
+            <button type="button" className="btn ghost" onClick={() => setLeaving(false)}>Keep it</button>
+            <button type="button" className="btn primary" onClick={() => { setLeaving(false); startNew(); navigate("/", { replace: true }); scrollTo(0, 0); }}>Start new</button>
+          </div>
+        </div>
+      </Dialog>
       <Dialog open={sheet} onClose={() => setSheet(false)} label="Download postcard" className="small-sheet">
         <div className="dl">
           <h2 className="h2">Download postcard</h2>

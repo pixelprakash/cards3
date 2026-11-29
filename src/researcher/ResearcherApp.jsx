@@ -3,7 +3,7 @@ import { me, signIn, signOut } from "./api.js";
 import Dashboard from "./Dashboard.jsx";
 
 function SignIn({ onDone }) {
-  const [user, setUser] = useState("Salil");
+  const [user, setUser] = useState("");   // not filled in: this page is linked from the public landing page
   const [pw, setPw] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,11 +18,13 @@ function SignIn({ onDone }) {
       <form onSubmit={go}>
         <h1>Researcher dashboard</h1>
         <p className="muted">Futures of Learning</p>
-        <label>User ID<input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" /></label>
-        <label>Password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
+        <label>User ID<input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required /></label>
+        <label>Password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required /></label>
         {msg && <p className="err" role="alert">{msg}</p>}
         <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-        <p className="muted small"><a href="?sample=1">Look at the dashboard with made-up data</a></p>
+        <p className="small"><a href="/">← Back to the study</a></p>
+        {/* only while developing: the sample shows how the statements are scored, which a participant must not see beforehand */}
+        {import.meta.env.DEV && <p className="muted small"><a href="?sample=1">Look at the dashboard with made-up data</a></p>}
       </form>
     </main>
   );

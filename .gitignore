@@ -6,3 +6,6 @@ dist
 .vercel
 *.log
 .claude/
+
+# the research team's spark documents: they hold unpublished analysis notes
+src/Prompts/

@@ -5,6 +5,15 @@ import { STATEMENTS, TOKENS } from "../content/screens.js";
 const words = (t) => String(t || "").trim().split(/\s+/).filter(Boolean).length;
 const picked = (x) => (x?.sel?.length || 0) > 0 && x.sel.every((c) => c !== "OWN" || String(x.own || "").trim());
 
+// Has anything been answered here? (Skip is offered only while the screen is still empty.) Order and panel state do not count.
+const NOT_AN_ANSWER = new Set(["shown", "open", "sparks", "seen", "whoPrefill"]);
+const filled = (v) => (typeof v === "string" ? v.trim() !== "" : typeof v === "number" ? true : typeof v === "boolean" ? v
+  : Array.isArray(v) ? v.some(filled) : v && typeof v === "object" ? Object.entries(v).some(([k, x]) => !NOT_AN_ANSWER.has(k) && filled(x)) : false);
+export const hasAnswer = (id, s) => filled(s.a?.[id]);
+
+// The rule behind a hint that does not spell it out. Shown quietly from the start; the hint keeps the spec's words.
+export const RULES = { S03: "At least 2 characters", S04: "At least 3 words" };
+
 export function check(id, s) {
   const a = s.a || {};
   switch (id) {

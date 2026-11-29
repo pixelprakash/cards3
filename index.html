@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#14307D" />
     <title>Futures of Learning | A speculative design space</title>
     <meta name="description" content="A speculative design space for imagining new futures of higher education. A research exercise from the Department of Design, IIT Hyderabad. About 25–35 minutes." />
@@ -28,12 +28,17 @@
       // Someone coming back, or opening a screen directly, must not see the landing page flash before their screen appears.
       try { var s = JSON.parse(localStorage.getItem("ib.session.v1") || "null"); if (location.hash.indexOf("#/s/") === 0 || (s && s.furthest && s.furthest !== "S01")) document.documentElement.className = "resume"; } catch (e) {}
     </script>
-    <style>html.resume #root { visibility: hidden; } html { background: #fff; }</style>
+    <style>html { background: #fff; } html.resume #root { visibility: hidden; }
+      #boot { display: none; } html.resume #boot { display: grid; position: fixed; inset: 0; place-content: center; justify-items: center; animation: boot-in .2s .15s both; }
+      #boot .s { animation: boot-sun 1.6s cubic-bezier(.3,.7,.3,1) 3 both; }
+      @keyframes boot-in { from { opacity: 0 } } @keyframes boot-sun { from { transform: translateY(22px) } 65%, to { transform: none } }
+      @media (prefers-reduced-motion: reduce) { #boot .s { animation: none } }</style>
     <noscript><style>html.resume #root { visibility: visible; } .noscript { padding: 16px; text-align: center; font: 16px/1.5 system-ui, sans-serif; background: #fff4d6; color: #0f1a3d; }</style></noscript>
   </head>
   <body>
     <noscript><p class="noscript">The exercise needs JavaScript. Please turn it on to begin.</p></noscript>
     <div id="root"><!--app--></div>
+    <div id="boot" aria-hidden="true"><svg viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="48" fill="#2440C8"/><circle class="s" cx="48" cy="44" r="18" fill="#FFC46B"/><path d="M2.5 63C20 49 36 53 51 61s30 9 42.5 1A48 48 0 0 1 2.5 63Z" fill="#F2A7B4"/><path d="M7 72.5C27 62 45 66 60 71s19 1 29.5-1.5A48 48 0 0 1 7 72.5Z" fill="#7CC66B"/></svg></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

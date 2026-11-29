@@ -204,7 +204,7 @@ function world(p, done, fresh = []) {
     const [pal, motif] = SCENES[id] || []; if (!motif) return "";
     const [x, y, s] = SLOTS[i];
     const drawn = MOTIFS[motif](p, PAL[pal]);
-    const inner = fresh.includes(id) ? `<g class="plant" style="animation-delay:${(0.35 + order++ * 0.14).toFixed(2)}s">${drawn}</g>` : drawn;
+    const inner = fresh.includes(id) ? `<g class="plant" style="animation-delay:${(0.08 + order++ * 0.07).toFixed(2)}s">${drawn}</g>` : drawn;
     return `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
   }).join("");
 }

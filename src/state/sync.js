@@ -38,6 +38,25 @@ export async function post(body) {
   finally { clearTimeout(t); }
 }
 
+// Send one patch and make sure it was really applied. The server ignores a patch whose number is not newer than what it
+// holds (a repeat, an old queued save, or a second tab) and says which number it has: send again with a newer one.
+export async function deliver(item, send = post) {
+  let rev = item.rev;
+  for (let i = 0; i < 4; i++) {
+    const res = await send({ id: item.id, rev, set: item.set });
+    if (res.r === "ok" && res.data?.duplicate && res.data.rev >= rev) { rev = res.data.rev + 1; continue; }
+    return { ...res, rev };
+  }
+  return { r: "retry", rev };
+}
+
+// What a session that is being left behind still owes the server. Nothing, ever, without consent.
+export function leftover(session, sent, rev) {
+  if (!session.consent?.ok) return null;
+  const set = changed(flat(session), sent);
+  return Object.keys(set).length ? { id: session.id, rev: rev + 2, set } : null;   // + 2: one save may be on its way
+}
+
 export const STORE = "ib.session.v1";
 export const SENT = "ib.sent.v1";
 export const OUTBOX = "ib.outbox.v1";

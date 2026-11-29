@@ -18,7 +18,9 @@ export function About({ onClose }) {
           <p className="muted">{STUDY.department}</p>
           <ul className="team">{STUDY.team.map((t) => <li key={t.name}>{t.name}{t.role ? `, ${t.role}` : ""}</li>)}</ul>
         </section>
-        <section><h3>AI and your answers</h3><p className="muted">An AI tool turns your choices into a short description of your learning space. Your answers will be used only for this study.</p></section>
+        <section><h3>AI and your answers</h3><p className="muted">{STUDY.ai}</p></section>
+        {STUDY.ethics && <section><h3>Ethics approval</h3><p className="muted">{STUDY.ethics}</p></section>}
+        {STUDY.contact && <section><h3>Contact</h3><p className="muted"><a href={`mailto:${STUDY.contact}`}>{STUDY.contact}</a></p></section>}
       </div>
       <div className="sheet-foot"><button type="button" className="btn primary" onClick={onClose}>Close</button></div>
     </div>

@@ -4,17 +4,23 @@ import { FIRST_PRACTICE, MORE, REFLECTION, YESNO } from "../content/screens.js";
 import { fill } from "../state/model.js";
 import { topicOf } from "../flow/flow.js";
 import { Heading } from "../components/ui.jsx";
+import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
 
 // A free-text question. The example is grey placeholder text that goes away when the person types.
 function Text({ id, band, q, hint, placeholder, rows = 4 }) {
   const { session, setA, track } = useSession();
   const text = session.a[id]?.text || "";
+  const spark = useSpark(id, session.a[id]?.seen, (n) => setA(id, (c) => ({ text: "", ...(c || {}), sparks: (c?.sparks || 0) + 1, seen: addSeen(c?.seen, n) })));
   return (
     <Frame id={id} band={band}>
-      <Heading label={topicOf(id)?.label}>{fill(q, session)}</Heading>
+      <Heading>{fill(q, session)}</Heading>
       <p className="hint">{hint}</p>
-      <textarea className="field" rows={rows} value={text} placeholder={placeholder} aria-labelledby="q"
-        onChange={(e) => { track(id, { changes: 1 }); setA(id, { text: e.target.value }); }} />
+      <SparkCard spark={spark} />
+      <div className="area has-spark">
+        <textarea className="field" rows={rows} value={text} placeholder={placeholder} aria-labelledby="q"
+          onChange={(e) => { track(id, { changes: 1 }); setA(id, (c) => ({ ...(c || {}), text: e.target.value })); }} />
+        <SparkPill onClick={spark.show} />
+      </div>
     </Frame>
   );
 }
@@ -28,7 +34,7 @@ export function YesNoScreen() {
   const set = (patch) => { track("S07", { changes: 1 }); setA("S07", { ...a, ...patch }); };
   return (
     <Frame id="S07" band="follow">
-      <Heading label="GOVERNANCE">{fill(YESNO.q, session)}</Heading>
+      <Heading>{fill(YESNO.q, session)}</Heading>
       <div className="yn" role="radiogroup" aria-labelledby="q">
         {[["Y", "Yes"], ["N", "No"]].map(([v, l]) => (
           <button key={v} type="button" role="radio" aria-checked={a.yn === v} className={`btn pill${a.yn === v ? " solid" : " ghost"}`} onClick={() => set({ yn: a.yn === v ? "" : v })}>{l}</button>
@@ -51,7 +57,7 @@ export function Reflection() {
   const set = (patch) => { track("S39", { changes: 1 }); setA("S39", { ...a, ...patch }); };
   return (
     <Frame id="S39" band="first">
-      <Heading label="REFLECTION">Looking back on your re/imagining</Heading>
+      <Heading>Looking back on your re/imagining</Heading>
       <p className="hint">{REFLECTION.hint}</p>
       <div className="qpair">
         <label className="h2" htmlFor="rp">{REFLECTION.q1}</label>

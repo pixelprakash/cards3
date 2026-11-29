@@ -21,7 +21,6 @@ export default function Consent({ openAbout }) {
       {ok && (
         <div className="role" aria-live="polite">
           <h2 className="h2">Which describes you best?</h2>
-          <p className="muted small">Shown after you agree.</p>
           <div className="chips" role="radiogroup" aria-label="Which describes you best?">
             {ROLES.map((r) => (
               <button key={r.code} type="button" role="radio" aria-checked={session.role === r.code} className={`chip${session.role === r.code ? " on" : ""}`}

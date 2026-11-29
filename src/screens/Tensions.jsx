@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Frame from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { TENSIONS } from "../content/screens.js";
 import { fill } from "../state/model.js";
-import { AutoInput, Chip, Heading, Note, Stone } from "../components/ui.jsx";
+import { AutoInput, Chip, Heading, Note, Stone, useReducedMotion } from "../components/ui.jsx";
 import { useOrder } from "./Choice.jsx";
 import Seesaw from "./Seesaw.jsx";
 
@@ -40,10 +40,18 @@ export default function Tensions() {
     set({ pairs: [...pairs.filter((p) => p !== "OWN"), "OWN"], ownA: A, ownB: B, lean: { ...a.lean, OWN: 50 } });
   };
   const lean = (c, v) => set({ lean: { ...a.lean, [c]: v }, moved: { ...a.moved, [c]: true } });
+  const reduce = useReducedMotion();
+  const toLean = () => document.getElementById("lean")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  const count = useRef(a.pairs.length);
+  useEffect(() => {
+    if (a.pairs.length >= MAXP && count.current < MAXP) setTimeout(toLean, 250);
+    count.current = a.pairs.length;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.pairs.length]);
 
   return (
-    <Frame id="S33" band="dense">
-      <Heading label="TENSIONS">{fill("Which tensions does {name} have to balance?", session)}</Heading>
+    <Frame id="S33" band="dense" status={a.pairs.length ? <>{a.pairs.length} of {MAXP} chosen <button type="button" className="linklike inline" onClick={() => toLean()}>Set the lean ↓</button></> : ""}>
+      <Heading>{fill("Which tensions does {name} have to balance?", session)}</Heading>
       <p className="hint">Choose up to 2. Then show which way it leans.</p>
       <div className="chips" role="group" aria-labelledby="q">
         {order.map((c) => <Chip key={c} name={c} selected={a.pairs.includes(c)} faded={limited && !a.pairs.includes(c)} onClick={() => tap(c)}>{by[c].a} ↔ {by[c].b}</Chip>)}
@@ -62,7 +70,7 @@ export default function Tensions() {
       <Note text={msg} />
       {a.pairs.length > 0 && (
         <>
-          <p className="hint">{fill("Move the ball towards the side {name} leans to.", session)}</p>
+          <p className="hint" id="lean">{fill("Move the ball towards the side {name} leans to.", session)}</p>
           {a.pairs.map((c) => { const p = pairOf(c); return (
             <div className="sw-card" key={c}><Seesaw a={p.a} b={p.b} lean={a.lean[c] ?? 50} onChange={(v) => lean(c, v)} /></div>
           ); })}

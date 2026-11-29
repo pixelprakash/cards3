@@ -33,10 +33,9 @@ export default function Practices() {
     setMsg(""); set({ own: t.slice(0, 50) }); return true;
   };
   return (
-    <Frame id="S31" band="dense">
-      <Heading label="FAMILIAR PRACTICES">{fill("Which familiar practices would {name} keep, change or drop?", session)}</Heading>
+    <Frame id="S31" band="dense" status={`${answered} of ${rows} answered`}>
+      <Heading>{fill("Which familiar practices would {name} keep, change or drop?", session)}</Heading>
       <p className="hint">Choose one for each. Skip any you’re not sure about.</p>
-      <p className="muted counter" role="status">{answered} of {rows} answered</p>
       <ol className="plist">
         {PRACTICES.map((p, i) => (
           <Row key={p.code} n={i + 1} label={p.label} v={a.v[p.code] || ""} how={a.how[p.code]}

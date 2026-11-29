@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { newSession, repair, deviceInfo } from "./model.js";
-import { STORE, SENT, OUTBOX, store, flat, hashes, changed, post } from "./sync.js";
+import { STORE, SENT, OUTBOX, store, flat, hashes, changed, deliver, leftover } from "./sync.js";
 import { idx } from "../flow/flow.js";
 
 const Ctx = createContext(null);
@@ -16,14 +16,17 @@ export function SessionProvider({ children }) {
   const [resumed, setResumed] = useState(() => Boolean(store.get(STORE)?.consent?.ok && !store.get(STORE)?.submittedAt));
   const [saveState, setSaveState] = useState("idle");   // idle | saving | saved | failed
   const [failures, setFailures] = useState(0);
+  const [refused, setRefused] = useState(false);        // the server will never accept the finished answers
   const sRef = useRef(session); sRef.current = session;
   const sent = useRef(store.get(SENT)?.id === session.id ? store.get(SENT).h : {});
   const rev = useRef(store.get(SENT)?.id === session.id ? store.get(SENT).rev || 0 : 0);
   const busy = useRef(false), again = useRef(false), timer = useRef(0), fails = useRef(0);
 
   // keep a copy in this browser (short delay so typing is not slowed down)
+  const dirty = useRef(false);                          // a change not yet written
   useEffect(() => {
-    const t = setTimeout(() => store.put(STORE, session), 400);
+    dirty.current = true;
+    const t = setTimeout(() => { store.put(STORE, session); dirty.current = false; }, 400);
     return () => clearTimeout(t);
   }, [session]);
 
@@ -40,10 +43,13 @@ export function SessionProvider({ children }) {
     if (!Object.keys(set).length) { return; }
     busy.current = true; setSaveState("saving");
     const nextRev = rev.current + 1;
-    const res = await post({ id: s.id, rev: nextRev, set });
+    const res = await deliver({ id: s.id, rev: nextRev, set });
     busy.current = false;
+    // "Start a new one" was chosen while this was on its way: it belongs to the old session, whose unsent parts are queued
+    if (sRef.current.id !== s.id) { again.current = false; flushLater(150); return; }
     if (res.r === "ok" || res.r === "drop") {
-      rev.current = nextRev;
+      if (res.r === "drop" && "submittedAt" in set) setRefused(true);
+      rev.current = res.rev;
       sent.current = { ...sent.current, ...hashes(Object.fromEntries(Object.keys(set).map((p) => [p, map[p]]))) };
       store.put(SENT, { id: s.id, h: sent.current, rev: rev.current });
       fails.current = 0; setFailures(0);
@@ -60,7 +66,7 @@ export function SessionProvider({ children }) {
 
   // saving follows every change, after a short pause
   // while saves are failing, the back-off timer decides when to try again (a new change must not reset it and make the app hammer the server)
-  useEffect(() => { if (fails.current === 0 && pendingNow()) flushLater(1800); }, [session, flushLater]);
+  useEffect(() => { if (fails.current === 0 && allowed()) flushLater(1800); }, [session, flushLater]);
   useEffect(() => {
     const on = () => { fails.current = 0; flushLater(200); };   // the connection is back: try now
     const vis = () => { if (document.visibilityState === "visible") flushLater(200); };
@@ -69,15 +75,41 @@ export function SessionProvider({ children }) {
     return () => { removeEventListener("online", on); document.removeEventListener("visibilitychange", vis); clearTimeout(timer.current); };
   }, [flushLater]);
 
-  // a session that was left behind when "Start a new one instead" was chosen
-  useEffect(() => {
+  // Sessions left behind by "Start a new one": sent when the app opens, when the connection returns, and every 20 s.
+  const boxBusy = useRef(false);
+  const sendBox = useCallback(async () => {
     const box = store.get(OUTBOX) || [];
-    if (!box.length) return;
-    (async () => {
-      const rest = [];
-      for (const item of box) { const r = await post({ id: item.id, rev: 1, set: item.set }); if (r.r === "retry") rest.push(item); }
-      rest.length ? store.put(OUTBOX, rest) : store.del(OUTBOX);
-    })();
+    if (!box.length || boxBusy.current) return;
+    boxBusy.current = true;
+    try {
+      for (const item of box) {
+        const r = await deliver({ ...item, rev: item.rev || 1 });
+        if (r.r === "retry") continue;
+        const left = (store.get(OUTBOX) || []).filter((x) => !(x.id === item.id && x.rev === item.rev));
+        left.length ? store.put(OUTBOX, left) : store.del(OUTBOX);
+      }
+    } finally { boxBusy.current = false; }
+  }, []);
+  useEffect(() => {
+    sendBox();
+    const every = setInterval(sendBox, 20_000);
+    addEventListener("online", sendBox);
+    return () => { clearInterval(every); removeEventListener("online", sendBox); };
+  }, [sendBox]);
+
+  // Has the finished set of answers really reached the server?
+  const delivered = Boolean(session.submittedAt) && !refused && sent.current.submittedAt === hashes({ submittedAt: session.submittedAt }).submittedAt;
+  const submitState = !session.submittedAt ? "" : refused ? "refused" : delivered ? "sent" : failures > 0 ? "failed" : "sending";
+
+  // leaving the page: keep the very last keystrokes, and warn if finished answers have not been sent
+  const unsent = useRef(false); unsent.current = Boolean(session.submittedAt) && !delivered && !refused;
+  useEffect(() => {
+    // only what has not been written yet: an old tab being closed must not overwrite newer answers with its own copy
+    const keep = () => { if (dirty.current) { store.put(STORE, sRef.current); dirty.current = false; } };
+    const hide = () => { if (document.visibilityState === "hidden") keep(); };
+    const warn = (e) => { keep(); if (unsent.current) { e.preventDefault(); e.returnValue = ""; } };
+    addEventListener("pagehide", keep); addEventListener("beforeunload", warn); document.addEventListener("visibilitychange", hide);
+    return () => { removeEventListener("pagehide", keep); removeEventListener("beforeunload", warn); document.removeEventListener("visibilitychange", hide); };
   }, []);
 
   const update = useCallback((fn) => {
@@ -117,21 +149,21 @@ export function SessionProvider({ children }) {
   // "Start again" always works, even while a save is waiting: whatever is unsent is queued, then a fresh session begins.
   const startNew = useCallback(() => {
     const s = sRef.current;
-    const set = changed(flat(s), sent.current);
-    if (Object.keys(set).length) store.put(OUTBOX, [...(store.get(OUTBOX) || []), { id: s.id, set }]);
-    setResumed(false);
+    const owed = leftover(s, sent.current, rev.current);
+    if (owed) store.put(OUTBOX, [...(store.get(OUTBOX) || []), owed]);
+    setRefused(false); setResumed(false);
     store.del(STORE); store.del(SENT);
     const n = newSession();
     sent.current = {}; rev.current = 0; fails.current = 0; setFailures(0);
     setSession(n); setSaveState("idle");
-    flushLater(300);
-  }, [flushLater]);
+    flushLater(300); setTimeout(sendBox, 400);
+  }, [flushLater, sendBox]);
 
   const value = useMemo(() => ({
     session, update, setA, track, reach, noteDevice, flush: () => flushLater(0), startNew, resumed, dismissResume: () => setResumed(false),
-    saveState, failures, pending: pendingNow(),
+    saveState, failures, submitState,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [session, saveState, failures, resumed, update, setA, track, reach, noteDevice, startNew, flushLater]);
+  }), [session, saveState, failures, submitState, resumed, update, setA, track, reach, noteDevice, startNew, flushLater]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

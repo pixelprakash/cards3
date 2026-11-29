@@ -14,11 +14,11 @@ export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* 
 
 // ---- Icons (decorative; the button carries the label) ----
 const sv = ({ size = 20, ...p }) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false, ...p });
-export const Tick = (p) => <svg {...sv(p)}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+// a tick drawn the way a pen makes one: a short press down, then a longer, slightly curved flick up
+export const Tick = (p) => <svg {...sv(p)}><path d="M4.4 13.1c1.8 1.3 3.2 3 4.4 4.9 2.7-5.200 6.300-9.100 11-12.200" /></svg>;
 export const Cross = (p) => <svg {...sv(p)}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const Pencil = (p) => <svg {...sv(p)}><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 7l3 3" /></svg>;
 export const Turn = (p) => <svg {...sv(p)}><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" /></svg>;
-export const Star = (p) => <svg {...sv({ strokeWidth: 0, fill: "currentColor", ...p })}><path d="M12 2c.7 4.8 2.2 7.3 5 8.3-2.8 1-4.3 3.5-5 8.3-.7-4.8-2.2-7.3-5-8.3 2.8-1 4.3-3.5 5-8.3z" transform="translate(0 1)" /></svg>;
 // The river stone: an ellipse with a plus sign. Colour = main colour of the topic (set by the parent through `color`).
 export const Stone = ({ size = 26, ...p }) => (
   <svg width={size} height={size * 0.78} viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" focusable="false" {...p}>
@@ -26,8 +26,9 @@ export const Stone = ({ size = 26, ...p }) => (
   </svg>
 );
 
+export const sceneURL = (screen, n) => `/img/scenes/${screen}/${String(n).padStart(2, "0")}.webp`;
 export const Scene = ({ screen, n }) => (
-  <span className="tile"><img className="scene" src={`/img/scenes/${screen}/${String(n).padStart(2, "0")}.webp`} alt="" width="54" height="54" loading="lazy" decoding="async" /></span>
+  <span className="tile"><img className="scene" src={sceneURL(screen, n)} alt="" width="64" height="64" decoding="async" /></span>
 );
 
 // A choice card: scene, label, optional second line, badge, tick when selected.
@@ -83,10 +84,10 @@ export function StoneAdd({ variant = "card", label = "Add your own", max = OWN_M
 // A one-line message that replaces the old text (never red)
 export const Note = ({ text, id }) => (text ? <p className="note" role="status" id={id}>{text}</p> : null);
 
-export const Heading = ({ label, children, id = "q" }) => (
+export const qClass = (text) => { const n = String(text).length; return n > 84 ? "q long xlong" : n > 46 ? "q long" : "q"; };
+export const Heading = ({ children, id = "q" }) => (
   <div className="qhead">
-    {label ? <p className="label">{label}</p> : null}
-    <h1 id={id} className="q" tabIndex={-1}>{children}</h1>
+    <h1 id={id} className={qClass(children)} tabIndex={-1}>{children}</h1>
   </div>
 );
 

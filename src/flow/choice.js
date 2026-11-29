@@ -53,14 +53,14 @@ export function addOwn(cfg, ans, text) {
 }
 export const removeOwn = (ans) => ({ ...empty(), ...ans, sel: (ans?.sel || []).filter((c) => c !== "OWN"), own: "" });
 
-// "No single group helps most often" (S10): keeps the choices, removes the MOST OFTEN badge.
+// "No single group helps most often" (S10): keeps the choices, removes the "Most often" badge.
 export const setNone = (ans, on) => ({ ...empty(), ...ans, none: on });
 
 // Which badge a card shows when the rule is "first tap = main"
 export function badgeFor(cfg, ans, code) {
-  if (cfg.kind !== "main" || ans.none) return cfg.kind === "main" && ans.sel.includes(code) ? "ALSO" : "";
+  if (cfg.kind !== "main" || ans.none) return cfg.kind === "main" && ans.sel.includes(code) ? "Also" : "";
   const i = ans.sel.indexOf(code);
-  return i === 0 ? cfg.badge : i > 0 ? "ALSO" : "";
+  return i === 0 ? cfg.badge : i > 0 ? "Also" : "";
 }
 
 // Stored form of a choice answer as export columns (0/1, or one code)

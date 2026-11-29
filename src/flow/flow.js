@@ -1,5 +1,6 @@
 // Screen order, topics and the progress line (spec sections 2 and 7).
 import { ORDER, DETAIL_SCREENS, TOPICS, STAGES, THEMES } from "../content/screens.js";
+import { hasAnswer } from "./required.js";
 import { aa } from "./contrast.js";
 import { LANDMARKS } from "../art/scene.js";
 
@@ -34,6 +35,14 @@ export const topicsOf = (stageId, session) =>
   TOPICS.filter((t) => t.stage === stageId && (!t.detail || detailOn(session) || reached(session) >= idx(t.screens[0])));
 
 // A topic is done when the participant has moved past its last screen. Skipped topics count as done (spec 7).
+// What the Topics list says about a topic that is behind the participant: "Done" only if something there was answered.
+export function topicNote(topic, session, state) {
+  if (state !== "done") return "";
+  if (topic.screens.includes("S03")) return String(session.name?.first || "").trim() ? "Done" : "Skipped";
+  if (topic.screens.includes("S38")) return reached(session) > idx("S38") ? "Done" : "Skipped";   // nothing to fill in: it is read
+  if (topic.screens.some((id) => hasAnswer(id, session))) return "Done";
+  return topic.screens.some((id) => session.para?.screens?.[id]?.visits) ? "Skipped" : "Not opened";
+}
 export function topicState(topic, session, currentId) {
   const last = Math.max(...topic.screens.map(idx));
   const first = Math.min(...topic.screens.map(idx));
