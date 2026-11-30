@@ -14,7 +14,7 @@ export function makeSamples(n = 60) {
     const reach = r() < 0.2 ? Math.floor(5 + r() * 12) : r() < 0.35 ? Math.floor(17 + r() * 14) : ORDER.length - 1;
     const furthest = ORDER[Math.min(reach, ORDER.length - 1)];
     const done = furthest === "S42";
-    const t0 = Date.now() - (60 - k) * 3_600_000 * 2;
+    const t0 = Date.now() - (n - k) * 3_600_000 * 2;
     const a = {};
     const ch = (cid) => { const cfg = CHOICE[cid]; const opts = cfg.options.map((o) => o.code); const m = cfg.kind === "single" ? 1 : Math.min(cfg.max ?? 2, 1 + Math.floor(r() * (cfg.max ?? 2))); const sel = [...opts].sort(() => r() - 0.5).slice(0, m); const own = r() < 0.08 && cfg.kind !== "single" && !cfg.noOwn ? "Something of our own" : ""; if (own) { sel.pop(); sel.push("OWN"); } return { sel, own, none: cfg.kind === "main" && r() < 0.1, shown: opts }; };
     a.S04 = { text: pick(WORDS), chip: "", sparks: Math.floor(r() * 3) };
@@ -44,4 +44,16 @@ export function makeSamples(n = 60) {
     });
   }
   return out;
+}
+
+// Made-up reviews, events and emails to go with the made-up participants.
+export function sampleRecords(sessions) {
+  const reviews = {};
+  const put = (i, status, tags, note) => { reviews[sessions[i].id] = { id: sessions[i].id, status, tags, note, updatedAt: new Date().toISOString() }; };
+  put(1, "test", ["pilot"], "Our own trial run."); put(4, "exclude", [], "Stopped after a few screens."); put(9, "include", ["follow up", "strong example"], "A detailed learning moment."); put(12, "bin", [], "");
+  return {
+    sessions, reviews,
+    events: [{ code: "AIU-2026-DEL", name: "AIU annual meet, Delhi", held_on: "2026-12-04", notes: "Made-up example." }, { code: "ICDE-2026-HYD", name: "ICDE workshop, Hyderabad", held_on: "2026-11-18", notes: "" }],
+    emails: [{ id: "sample-1", email: "anita@example.org" }, { id: "sample-2", email: "david@example.org" }, { id: "sample-3", email: "farah@example.org" }],
+  };
 }

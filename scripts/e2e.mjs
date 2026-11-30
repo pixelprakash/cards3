@@ -159,6 +159,83 @@ try {
   });
   errors.length = before;   // the blocked file raises errors on purpose
 
+  await test("topic jumps, coming back, and the device at each screen change are recorded", async () => {
+    await block([]); await seed({ furthest: "S10" }); await open("/#/s/S10"); await sleep(700);   // opened straight onto a screen: a resume
+    await on(`Q('.chrome .pill-btn').click(); await W(600); QA('dialog[open] .trow').find((b) => b.textContent.includes('How decisions are made')).click()`); await sleep(700);
+    await send("Emulation.setDeviceMetricsOverride", { width: 740, height: 360, deviceScaleFactor: 2, mobile: true }); await sleep(300);
+    await on(`Q('.cards .card').click(); await W(500); Q('.btn.go').click()`); await sleep(900);   // this screen needs an answer first
+    assert.equal(await on(`return at()`), "S07");
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+    const x = await session();
+    assert.deepEqual(x.para.jumps, [{ from: "S10", to: "S06" }]); assert.equal(x.para.resumes, 1);
+    assert.deepEqual(x.devices.map((d) => d.orient), ["portrait", "landscape"], JSON.stringify(x.devices));
+  });
+
+  await test("researcher portal: every create, update and delete is made through the screens and survives a reload", async () => {
+    await block([]); await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    const origin = { "content-type": "application/json", origin: BASE };
+    const make = async (id, words) => { const r = await fetch(`${BASE}/api/sessions`, { method: "POST", headers: origin, body: JSON.stringify({ id, rev: 1, set: { consent: { ok: true }, startedAt: new Date().toISOString(), role: "STU", name: { first: "Twin School", final: "Twin School" }, "a.S04": { text: words } } }) }); assert.equal(r.status, 200); };
+    await make("sportal000001", "the first twin's words"); await make("sportal000002", "the second twin's words");
+    await send("Page.navigate", { url: `${BASE}/researcher` }); await until("the sign-in form", () => page(`return !!document.querySelector('.signin input')`));
+    const P = `const Q=(s)=>document.querySelector(s), QA=(s)=>[...document.querySelectorAll(s)], W=(ms)=>new Promise((r)=>setTimeout(r,ms));
+      const dlg=()=>QA('dialog[open]').at(-1); const btn=(t,root=document)=>[...root.querySelectorAll('button')].find((b)=>b.textContent.trim().startsWith(t));
+      const type=(el,v)=>{Object.getOwnPropertyDescriptor(el.constructor.prototype,'value').set.call(el,v); el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}));};
+      const row=(ref)=>QA('.records tbody tr').find((r)=>r.textContent.includes(ref));`;
+    const ui = (code) => page(P + code);
+    const ready = (sel) => until(sel, () => ui(`return !!Q(${JSON.stringify(sel)})`));
+    await ui(`const [u,p]=QA('.signin input'); type(u,'Salil'); type(p,${JSON.stringify(password)}); await W(150); btn('Sign in').click()`);
+    await ready(".home-grid");
+    assert.match(await ui(`return Q('.backup').textContent`), /No copy has been downloaded/);
+    await ui(`btn('Show them',Q('.todo')).click(); await W(600)`);
+    await ready(".records");
+    const twins = await ui(`return ['R-000001','R-000002'].map((r)=>row(r)?.textContent||'')`);
+    assert.ok(twins.every((t) => t.includes("Twin School") && t.includes("same name as 1 other")), "two of the same name are told apart");
+
+    // working through the unreviewed list: reviewing one does not lose the place in it
+    assert.equal(await ui(`row('R-000002').querySelector('.open-row').click(); await W(500); btn('Mark as reviewed',dlg()).click(); await W(800); const arrows=[...Q('dialog.side .sheet-bar .stepper').querySelectorAll('button')].map((b)=>!b.disabled); const place=Q('dialog.side .sheet-bar .stepper span').textContent; btn('Close',dlg()).click(); await W(300); return arrows.includes(true) && /of \\d/.test(place)`), true);
+
+    // review: create, then update
+    await ui(`row('R-000001').querySelector('.open-row').click(); await W(500);
+      QA('dialog.side .choices-row input')[2].click(); type(Q('dialog.side .review input:not([type=radio])'),'pilot'); type(Q('dialog.side .review textarea'),'first note'); await W(150); btn('Mark as reviewed',dlg()).click(); await W(700);
+      type(Q('dialog.side .review textarea'),'corrected note'); await W(150); btn('Save review',dlg()).click(); await W(700); btn('Close',dlg()).click()`);
+    await send("Page.reload"); await sleep(500); await ready(".records");
+    await ui(`type(Q('.toolbar select'),'open')`);
+    assert.match(await ui(`return row('R-000001').querySelector('[data-label=Review]').textContent`), /Test.*pilot/);
+    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); const v=Q('dialog.side .review textarea').value; const a=Q('dialog.side .stage').textContent; btn('Close',dlg()).click(); return v + ' | ' + a.includes("the first twin's words")`), "corrected note | true");
+
+    // events and emails
+    await ui(`location.hash='#events'; await W(600); btn('New event').click(); await W(300); const f=dlg().querySelectorAll('input'); type(f[0],'E2E-2026'); type(f[1],'Test meet'); await W(150); btn('Create event',dlg()).click(); await W(700);
+      btn('Edit',Q('.record-card')).click(); await W(300); type(dlg().querySelectorAll('input')[1],'Test meet, renamed'); await W(150); btn('Save changes',dlg()).click(); await W(700)`);
+    await ui(`location.hash='#emails'; await W(800); btn('Add address').click(); await W(300); type(dlg().querySelector('input'),'first@example.org'); await W(150); btn('Save',dlg()).click(); await W(900);
+      btn('Edit',Q('.mail-list li')).click(); await W(300); type(dlg().querySelector('input'),'second@example.org'); await W(150); btn('Save',dlg()).click(); await W(900)`);
+    await send("Page.reload"); await sleep(500); await ready(".mail-list");
+    assert.deepEqual(await ui(`return QA('.mail-list li > span:first-child').map((x)=>x.textContent)`), ["second@example.org"]);
+    await ui(`btn('Delete',Q('.mail-list li')).click(); await W(300); btn('Delete address',dlg()).click(); await W(900)`);
+    assert.equal(await ui(`return QA('.mail-list li').length`), 0);
+    await ui(`location.hash='#events'; await W(700)`);
+    assert.match(await ui(`return Q('.record-card h3').textContent`), /renamed/);
+    await ui(`btn('Delete',Q('.record-card')).click(); await W(300); btn('Delete event',dlg()).click(); await W(700)`);
+    assert.equal(await ui(`return QA('.record-card').length`), 0);
+
+    // bin, restore, then delete for good: only the one chosen goes
+    await ui(`location.hash='#responses'; await W(700); row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Move to bin',Q('.bulk')).click(); await W(300); btn('Move to bin',dlg()).click(); await W(800)`);
+    assert.equal(await ui(`return !!row('R-000002')`), false);
+    assert.ok((await serverSessions()).some((s) => s.id === "sportal000002"), "the bin keeps the answers");
+    await ui(`type(Q('.toolbar select'),'bin'); await W(400); row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Delete permanently',Q('.bulk')).click(); await W(300);
+      type(dlg().querySelector('input'),'DELETE'); await W(150); btn('Delete permanently',dlg()).click(); await W(900)`);
+    const left = (await serverSessions()).map((s) => s.id);
+    assert.ok(left.includes("sportal000001") && !left.includes("sportal000002"), "only the chosen response is erased");
+    await ui(`type(Q('.toolbar select'),'open'); location.hash='#export'; await W(600)`);
+    assert.equal(await ui(`return QA('.download').length`), 4);
+    await ui(`location.hash='#system'; await W(1500)`);
+    assert.match(await ui(`return Q('.checks').textContent`), /Database connected and writable/);
+    await ui(`location.hash='#help'; await W(600); type(Q('.columns input'),'TOK_P'); await W(300)`);
+    assert.match(await ui(`return Q('.cols').textContent`), /Tokens in People/);
+    await ui(`btn('Sign out').click(); await W(800)`);
+    assert.ok(await ui(`return !!Q('.signin')`));
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  });
+
   await test("password guessing is cut off", async () => {
     let last = 0;
     for (let i = 0; i < 12 && last !== 429; i++) last = (await fetch(`${BASE}/api/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ user: "Salil", password: `wrong-guess-${i}` }) })).status;

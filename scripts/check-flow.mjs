@@ -12,6 +12,8 @@ import { newSession, repair, shuffled } from "../src/state/model.js";
 import { sanitisePatch, merge } from "../api/_record.js";
 import { deliver, leftover, flat, hashes } from "../src/state/sync.js";
 import { sameSite, count } from "../api/_limit.js";
+import { rowsOf, filterRows, inScope, readable, warningsOf } from "../src/researcher/records.js";
+import { codebook, describes } from "../src/researcher/codebook.js";
 import { wide, table, long } from "../src/researcher/data.js";
 import { makeSamples } from "../src/researcher/sample.js";
 import * as M from "../src/researcher/metrics.js";
@@ -251,6 +253,36 @@ t("the export carries the numbers of the spark prompts each person saw", () => {
   const s = filled(); s.a.S04 = { ...s.a.S04, seen: [4, 18, 2] }; s.a.S14 = { ideas: ["maps"], steps: ["a", "b"], seen: { p1: [7], p2: [], p4: [3, 15] } }; s.a.S40 = { headline: "", headlineUsed: "A line", fallback: true };
   const w = wide(s); assert.equal(w.S04_sparks_seen, "4; 18; 2"); assert.equal(w.S14P1_sparks_seen, "7"); assert.equal(w.S14P4_sparks_seen, "3; 15"); assert.equal(w.S32_sparks_seen, ""); assert.equal(w.HEADLINE_fallback, 1);
   assert.equal(hasAnswer("S29", { a: { S29: { text: "", seen: [1], sparks: 1 } } }), false);
+});
+
+t("topic jumps, resume events and every device seen are saved and exported", () => {
+  const s = filled(); s.para.jumps = [{ from: "S10", to: "S06" }]; s.para.resumes = 2; s.devices = [{ kind: "phone", width: 390, height: 844, orient: "portrait" }, { kind: "phone", width: 844, height: 390, orient: "landscape" }];
+  const w = wide(s); assert.equal(w.topic_jumps, 1); assert.equal(w.topic_jump_list, "S10>S06"); assert.equal(w.resume_events, 2); assert.equal(w.devices.split("; ").length, 2);
+  const kept = merge(null, sanitisePatch({ id: "sabc12345", rev: 1, set: { "para.jumps": s.para.jumps, "para.resumes": 2 } })).data.para; assert.deepEqual(kept.jumps, s.para.jumps); assert.equal(kept.resumes, 2);
+  assert.ok("para.jumps" in flat(s));
+});
+
+t("portal: same names are told apart, the bin and test responses stay out of analysis, filters and exports carry the review", () => {
+  const mk = (id, name) => ({ ...filled(), id, name: { first: name, final: name }, submittedAt: "2026-11-30T10:00:00Z" });
+  const list = [mk("saaaaaa111111", "River School"), mk("sbbbbbb222222", "river  school "), mk("scccccc333333", "Open Field")];
+  const reviews = { sbbbbbb222222: { status: "test", tags: ["pilot"], note: "" }, scccccc333333: { status: "bin", tags: [], note: "" } };
+  const rows = rowsOf(list, reviews);
+  assert.notEqual(rows[0].ref, rows[1].ref); assert.equal(rows[0].same, 1); assert.equal(rows[2].same, 0);
+  assert.deepEqual(inScope(list, reviews, "included").map((s) => s.id), ["saaaaaa111111"]); assert.equal(inScope(list, reviews, "all").length, 2);
+  assert.deepEqual(filterRows(rows, { status: "open" }).map((r) => r.id), ["saaaaaa111111", "sbbbbbb222222"]); assert.deepEqual(filterRows(rows, { status: "bin" }).map((r) => r.id), ["scccccc333333"]);
+  assert.equal(filterRows(rows, { q: "pilot" })[0].id, "sbbbbbb222222"); assert.equal(filterRows(rows, { q: rows[0].ref.toLowerCase() }).length, 1);
+  const out = table([list[1]], reviews); assert.equal(out.rows[0].review_status, "test"); assert.equal(out.rows[0].reference, "R-222222");
+  const groups = readable(list[0]); assert.ok(groups.length >= 2); assert.ok(JSON.stringify(groups).includes("An elected group"), "codes are shown as words");
+});
+
+t("column guide: every column in an export is explained, and warnings are only hints", () => {
+  const rich = makeSamples(120).concat([{ ...filled(), id: "srich0000001" }]);
+  const cols = table(rich, {}).cols, known = describes(codebook());
+  assert.deepEqual(cols.filter((c) => !known(c)), []);
+  const same = Object.fromEntries(C.STATEMENTS.map((st) => [st.code, 3]));
+  const s = { ...filled(), submittedAt: "2026-11-30T10:00:00Z", a: { S36: Object.fromEntries(Object.entries(same).slice(0, 6)), S37: Object.fromEntries(Object.entries(same).slice(6)) }, para: { screens: { S04: { ms: 180000 } } } };
+  assert.deepEqual(warningsOf(s), ["Finished in 3 minutes", "Same answer to all 12 statements"]);
+  assert.equal(inScope([s], {}, "included").length, 1, "a warning never excludes");
 });
 
 // ---------- exports ----------

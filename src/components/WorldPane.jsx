@@ -12,7 +12,7 @@ import { Tick } from "./ui.jsx";
 // The wide layout's right side: the place the participant is in, as a window onto their world. On question screens it also
 // carries the navigation (spec 8): the name, the four stages, and the places of the current stage.
 export default function WorldPane({ id, nav }) {
-  const { session } = useSession();
+  const { session, noteJump } = useSession();
   const navigate = useNavigate();
   const done = landmarks(session);
   const fresh = useFreshLandmarks(done, id);
@@ -23,7 +23,7 @@ export default function WorldPane({ id, nav }) {
   if (layers[layers.length - 1] !== scene) setLayers([layers[layers.length - 1], scene]);
   const here = topicOf(id);
   const topics = curStage ? topicsOf(curStage, session) : [];
-  const open = (t) => { const to = t.screens.find((s) => canOpen(session, s)); if (to) navigate(`/s/${to}`, { state: { fwd: false } }); };
+  const open = (t) => { const to = t.screens.find((s) => canOpen(session, s)); if (!to) return; if (to !== id) noteJump(id, to); navigate(`/s/${to}`, { state: { fwd: false } }); };
   return (
     <aside className="pane" aria-label="Your learning space">
       <div className="pane-print">

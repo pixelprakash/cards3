@@ -36,6 +36,9 @@ const setup = () => (ready ??= (async () => {
   await run("CREATE INDEX IF NOT EXISTS ib_sessions_created ON ib_sessions (created_at, id)");
   // A random id and nothing else: a time or a running number would let an address be matched to the session saved at that moment
   await run("CREATE TABLE IF NOT EXISTS ib_contacts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text NOT NULL)");
+  // The research team's own records. A review sits BESIDE a participant's answers, which are never changed.
+  await run("CREATE TABLE IF NOT EXISTS ib_reviews (session_id text PRIMARY KEY, status text NOT NULL, tags jsonb NOT NULL, note text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
+  await run("CREATE TABLE IF NOT EXISTS ib_events (code text PRIMARY KEY, name text NOT NULL, held_on text NOT NULL, notes text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())");
   await run("CREATE TABLE IF NOT EXISTS ib_limits (key text NOT NULL, bucket bigint NOT NULL, n integer NOT NULL DEFAULT 0, expires timestamptz NOT NULL, PRIMARY KEY (key, bucket))");
 })().catch((e) => { ready = undefined; throw e; }));
 
@@ -85,14 +88,39 @@ export async function listSessions({ after = "", budget = 2_500_000, step = 100 
   return { sessions: out, next: cut || rows.length === step ? last : null };
 }
 
+// For good: the answers, and the review kept beside them.
 export async function deleteSession(id) {
   const rows = await query("DELETE FROM ib_sessions WHERE id = $1 RETURNING id", [id]);
+  await query("DELETE FROM ib_reviews WHERE session_id = $1", [id]);
   return rows.length;
 }
 
+// ---- reviews ----
+const review = (r) => ({ id: r.session_id, status: r.status, tags: typeof r.tags === "string" ? JSON.parse(r.tags) : r.tags, note: r.note, updatedAt: new Date(r.updated_at).toISOString() });
+export async function listReviews() { return (await query("SELECT session_id, status, tags, note, updated_at FROM ib_reviews ORDER BY session_id")).map(review); }
+// Only the parts given are changed; the rest stays as it was. (null means "leave it")
+export async function saveReview(id, { status = null, tags = null, note = null }) {
+  const rows = await query(
+    `INSERT INTO ib_reviews (session_id, status, tags, note) VALUES ($1, COALESCE($2, 'include'), COALESCE($3, '[]')::jsonb, COALESCE($4, ''))
+     ON CONFLICT (session_id) DO UPDATE SET status = COALESCE($2, ib_reviews.status), tags = COALESCE($3::jsonb, ib_reviews.tags), note = COALESCE($4, ib_reviews.note), updated_at = now()
+     RETURNING session_id, status, tags, note, updated_at`,
+    [id, status, tags === null ? null : JSON.stringify(tags), note],
+  );
+  return review(rows[0]);
+}
+
+// ---- events (the ?e= links given out at conferences) ----
+export async function listEvents() { return query("SELECT code, name, held_on, notes FROM ib_events ORDER BY held_on DESC, code"); }
+export async function createEvent(e) { return (await query("INSERT INTO ib_events (code, name, held_on, notes) VALUES ($1, $2, $3, $4) ON CONFLICT (code) DO NOTHING RETURNING code", [e.code, e.name, e.held_on, e.notes])).length > 0; }
+export async function updateEvent(e) { return (await query("UPDATE ib_events SET name = $2, held_on = $3, notes = $4 WHERE code = $1 RETURNING code", [e.code, e.name, e.held_on, e.notes])).length > 0; }
+export async function deleteEvent(code) { return (await query("DELETE FROM ib_events WHERE code = $1 RETURNING code", [code])).length; }
+
 // Emails: their own table, with nothing that could tie one to a session. Listed alphabetically, never in arrival order.
-export async function addEmail(email) { await query("INSERT INTO ib_contacts (email) VALUES ($1)", [email]); }
-export async function listEmails() { return query("SELECT email FROM ib_contacts ORDER BY lower(email), id"); }
+// The id is random, so it says nothing about when an address arrived.
+export async function addEmail(email) { return (await query("INSERT INTO ib_contacts (email) VALUES ($1) RETURNING id, email", [email]))[0]; }
+export async function listEmails() { return query("SELECT id, email FROM ib_contacts ORDER BY lower(email), id"); }
+export async function updateEmail(id, email) { return (await query("UPDATE ib_contacts SET email = $2 WHERE id = $1 RETURNING id", [id, email])).length > 0; }
+export async function deleteEmail(id) { return (await query("DELETE FROM ib_contacts WHERE id = $1 RETURNING id", [id])).length; }
 
 // How many times a key has been seen in the current window. Each row says when it may be thrown away: windows of
 // different lengths share the table, so one window's tidy-up must never remove another's count.

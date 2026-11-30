@@ -6,7 +6,7 @@ import LandingView from "./LandingView.jsx";
 
 // S01 Landing page, and S46 Welcome back (shown on it when a saved session exists)
 export default function Launch({ openAbout }) {
-  const { session, resumed, startNew, reach, flush, noteDevice, dismissResume } = useSession();
+  const { session, resumed, startNew, reach, flush, noteDevice, noteResume, dismissResume } = useSession();
   const navigate = useNavigate();
   const stopped = topicOf(session.furthest);
   const back = resumed && session.consent?.ok && !session.submittedAt && session.furthest !== "S01";
@@ -17,7 +17,7 @@ export default function Launch({ openAbout }) {
     reach("S02"); flush();
     navigate("/s/S02", { state: { fwd: true } });
   };
-  const cont = () => { dismissResume(); navigate(`/s/${session.furthest}`, { state: { fwd: true } }); };
+  const cont = () => { dismissResume(); noteResume(); navigate(`/s/${session.furthest}`, { state: { fwd: true } }); };
 
   return (
     <LandingView

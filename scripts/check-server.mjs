@@ -73,7 +73,9 @@ await t("tidying short counters leaves the daily and hourly ones alone", async (
 
 await t("the email list carries addresses only, alphabetically, with nothing to match them to a session", async () => {
   for (const e of ["zoya@example.org", "amir@example.org", "meena@example.org"]) assert.equal((await call(email, { email: e })).code, 200);
-  assert.deepEqual(await db.listEmails(), [{ email: "amir@example.org" }, { email: "meena@example.org" }, { email: "zoya@example.org" }]);
+  const rows = await db.listEmails();
+  assert.deepEqual(rows.map((r) => r.email), ["amir@example.org", "meena@example.org", "zoya@example.org"]);
+  for (const r of rows) assert.deepEqual(Object.keys(r).sort(), ["email", "id"]);
   const table = readFileSync("api/_db.js", "utf8").match(/CREATE TABLE IF NOT EXISTS ib_contacts \((.*)\)"\)/)[1];
   assert.ok(!/time|date|serial|session/i.test(table), table);
 });
@@ -118,6 +120,54 @@ await t("the setup check is for the signed-in researcher only, and shows no secr
   assert.equal(r.code, 200); const by = Object.fromEntries(r.body.checks.map((c) => [c.what, c.ok]));
   assert.equal(by["Database connected and writable"], true); assert.equal(by["Test summary written by claude-sonnet-5-5"], true); assert.equal(by["Public address is set"], false); assert.equal(r.body.ready, false);
   const text = JSON.stringify(r.body); assert.ok(!text.includes(secretWord) && !text.includes(process.env.ANTHROPIC_API_KEY), "a value leaked");
+});
+
+// ---------- the researcher's records (create, read, update, delete) ----------
+const reviews = (await import("../api/reviews.js")).default, events = (await import("../api/events.js")).default, emails = (await import("../api/emails.js")).default;
+const signedIn = await new Promise((resolve) => { const h = {}; const res = { setHeader(k, v) { h[k] = v; }, status() { return this; }, json() { resolve(String(h["set-cookie"]).split(";")[0]); } }; login({ method: "POST", url: "/api/session", body: { user: "Salil", password: secretWord }, headers: { "x-forwarded-for": "198.51.100.9" } }, res); });
+const ctl = (handler, method, body, headers = {}) => new Promise((resolve) => { const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, body: b }); } }; handler({ method, url: "/api/x", body, headers: { cookie: signedIn, host: "futures.example", origin: "https://futures.example", ...headers } }, res); });
+
+await t("researcher records need sign-in, and changes must come from this site", async () => {
+  for (const [name, h] of [["reviews", reviews], ["events", events], ["emails", emails], ["sessions", sessions]]) {
+    assert.equal((await ctl(h, name === "sessions" ? "DELETE" : "GET", { id: "sabc12345" }, { cookie: "" })).code, 401, `${name} signed out`);
+    assert.equal((await ctl(h, "DELETE" === "x" ? "" : name === "reviews" ? "PUT" : "DELETE", { ids: ["sabc12345"], id: "x", code: "x", status: "bin" }, { origin: "https://elsewhere.example" })).code, 403, `${name} from another site`);
+  }
+});
+
+await t("a review changes only what is sent, never the answers, and goes when the response is deleted", async () => {
+  await send({ id: "sreview0001", rev: 1, set: { consent: { ok: true }, "a.S04": { text: "my own words" } } });
+  const before = JSON.stringify((await db.getSession("sreview0001")).data);
+  let r = await ctl(reviews, "PUT", { ids: ["sreview0001"], status: "exclude", tags: ["pilot", "pilot", " "], note: "incomplete" }); assert.equal(r.code, 200, JSON.stringify(r.body));
+  r = await ctl(reviews, "PUT", { ids: ["sreview0001"], status: "bin" });
+  assert.deepEqual([r.body.reviews[0].status, r.body.reviews[0].tags, r.body.reviews[0].note], ["bin", ["pilot"], "incomplete"]);
+  assert.equal(JSON.stringify((await db.getSession("sreview0001")).data), before, "answers changed");
+  for (const bad of [{ ids: ["sreview0001"], status: "maybe" }, { ids: [] , status: "bin" }, { ids: ["sreview0001", "sother00001"], note: "x" }]) assert.equal((await ctl(reviews, "PUT", bad)).code, 400);
+  assert.equal((await ctl(sessions, "DELETE", { ids: ["sreview0001"] })).body.deleted, 1);
+  assert.equal(await db.getSession("sreview0001"), null); assert.ok(!(await ctl(reviews, "GET")).body.reviews.some((x) => x.id === "sreview0001"));
+});
+
+await t("events can be created, read, corrected and deleted, and a code is used once", async () => {
+  const e = { code: "AIU-2026-DEL", name: "AIU meet", held_on: "2026-12-04", notes: "" };
+  assert.equal((await ctl(events, "POST", e)).code, 201); assert.equal((await ctl(events, "POST", e)).code, 409);
+  assert.equal((await ctl(events, "POST", { code: "no spaces here" })).code, 400);
+  assert.equal((await ctl(events, "PUT", { ...e, name: "AIU annual meet" })).code, 200);
+  assert.deepEqual((await ctl(events, "GET")).body.events.map((x) => x.name), ["AIU annual meet"]);
+  assert.equal((await ctl(events, "DELETE", { code: e.code })).body.deleted, 1); assert.equal((await ctl(events, "PUT", e)).code, 404);
+});
+
+await t("emails can be added, read, corrected and deleted", async () => {
+  const made = (await ctl(emails, "POST", { email: "  New.Person@Example.org " })).body.email; assert.equal(made.email, "new.person@example.org");
+  assert.equal((await ctl(emails, "PUT", { id: made.id, email: "fixed@example.org" })).code, 200);
+  assert.ok((await ctl(emails, "GET")).body.emails.some((x) => x.id === made.id && x.email === "fixed@example.org"));
+  assert.equal((await ctl(emails, "PUT", { id: made.id, email: "not-an-email" })).code, 400);
+  assert.equal((await ctl(emails, "DELETE", { id: made.id })).body.deleted, 1);
+});
+
+await t("two participants who give the same name stay two separate responses", async () => {
+  for (const [id, words] of [["ssame000001", "first person's answer"], ["ssame000002", "second person's answer"]]) await send({ id, rev: 1, set: { name: { first: "River School", final: "River School" }, "a.S04": { text: words } } });
+  await send({ id: "ssame000001", rev: 2, set: { "a.S29": { text: "only the first" } } });
+  const one = (await db.getSession("ssame000001")).data, two = (await db.getSession("ssame000002")).data;
+  assert.equal(one.a.S04.text, "first person's answer"); assert.equal(two.a.S04.text, "second person's answer"); assert.equal(two.a.S29, undefined);
 });
 
 fake.close();

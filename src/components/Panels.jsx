@@ -55,12 +55,12 @@ export function TopicRow({ t, state, onOpen, current }) {
 
 // S44: the Topics drawer. A small gallery that fills as the person works.
 export function TopicsDrawer({ id, onClose }) {
-  const { session } = useSession();
+  const { session, noteJump } = useSession();
   const navigate = useNavigate();
   const stage = stageOf(id) ?? "imagine";
   const sIdx = Math.max(0, STAGES.findIndex((s) => s.id === stage));
   const groups = STAGES.slice(0, sIdx + 1).map((s) => ({ s, topics: topicsOf(s.id, session) }));
-  const open = (topic) => { const to = topic.screens.find((x) => canOpen(session, x)) ?? topic.screens[0]; onClose(); navigate(`/s/${to}`, { state: { fwd: false } }); };
+  const open = (topic) => { const to = topic.screens.find((x) => canOpen(session, x)) ?? topic.screens[0]; onClose(); if (to !== id) noteJump(id, to); navigate(`/s/${to}`, { state: { fwd: false } }); };
   return (
     <div className="drawer">
       <header className="sheet-head"><h2>Topics</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Cross size={18} /></button></header>

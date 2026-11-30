@@ -1,6 +1,7 @@
 // Turns stored sessions into rows (one wide row per participant, or one long row per answer) with the spec's answer codes,
 // and builds the readable labels the dashboard shows. Everything here is plain functions, so it can be tested without a browser.
 import { SPARK_SET } from "../content/sparks.js";
+import { refOf, reviewOf } from "./records.js";
 import { ASSESSMENT, BEGINS, CHOICE, JARS, PRACTICES, STATEMENTS, TENSIONS } from "../content/screens.js";
 import { columns } from "../flow/choice.js";
 import { ORDER } from "../content/screens.js";
@@ -80,13 +81,20 @@ export function wide(s) {
     r[`t_${id}`] = sec(x.ms); r[`visits_${id}`] = x.visits || 0; r[`skips_${id}`] = x.skips || 0; r[`vtaps_${id}`] = x.vtaps || 0; r[`changes_${id}`] = x.changes || 0;
     ms += x.ms || 0; skips += x.skips || 0; vt += x.vtaps || 0; ch += x.changes || 0;
   }
+  // S44, S46 and the devices seen at screen changes
+  const jumps = s.para?.jumps || [];
+  r.topic_jumps = jumps.length; r.topic_jump_list = jumps.map((j) => `${j.from}>${j.to}`).join("; "); r.resume_events = s.para?.resumes || 0;
+  r.devices = (s.devices || []).map((d) => `${d.kind} ${d.width}x${d.height} ${d.orient}`).join("; ");
   r.total_seconds = sec(ms); r.total_skips = skips; r.total_validation_taps = vt; r.total_changes = ch; r.save_failures = s.para?.saveFail || 0;
   return r;
 }
 
+// the research team's decision travels with every export, after the participant's own data
+export const reviewColumns = (s, reviews) => { const r = reviewOf(reviews, s.id); return { reference: refOf(s.id), review_status: r.status, review_tags: r.tags.join("; "), review_note: r.note }; };
+
 // Column order: the first row's own order, then any extra keys, so a file always has the same columns for the same data.
-export function table(sessions) {
-  const rows = sessions.map(wide);
+export function table(sessions, reviews = {}) {
+  const rows = sessions.map((s) => ({ ...wide(s), ...reviewColumns(s, reviews) }));
   const cols = []; const seen = new Set();
   for (const r of rows) for (const k of Object.keys(r)) if (!seen.has(k)) { seen.add(k); cols.push(k); }
   return { cols, rows };

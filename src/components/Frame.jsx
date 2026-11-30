@@ -36,7 +36,7 @@ function Band({ id, done }) {
 export default function Frame({
   id, band = "first", noBand, children, primary = "Next", footer = true, skippable, onNext, hint: hintOverride, onInvalid, backLabel = "Back", noBack, extraRight, bodyClass = "", status,
 }) {
-  const { session, track, reach, flush, update } = useSession();
+  const { session, track, reach, flush, update, noteDevice } = useSession();
   const navigate = useNavigate();
   const { state } = useLocation();
   const reduce = useReducedMotion();
@@ -74,6 +74,7 @@ export default function Frame({
   useEffect(() => {
     let start = performance.now(), live = true;
     track(id, { visits: 1 });
+    noteDevice();   // the device at each change of screen, not only at the start (spec section 14)
     const stop = () => { if (!live) return; const ms = Math.round(performance.now() - start); live = false; if (ms > 0) track(id, { ms }); };
     const vis = () => { if (document.visibilityState === "hidden") stop(); else if (!live) { start = performance.now(); live = true; } };
     document.addEventListener("visibilitychange", vis);

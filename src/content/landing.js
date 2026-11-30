@@ -26,7 +26,7 @@ export const STUDY = {
   team: [
     { name: "Prof. Deepak John Mathew", role: "Research Guide" },
     { name: "Dr. Salil Sahadevan", role: "Researcher" },
-    { name: "Mr. Soorya", role: "" },
+    { name: "Mr. Musunuri Naga Sai Sri Surya Prakash", role: "Research Assistant" },
   ],
 };
 

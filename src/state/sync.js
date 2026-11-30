@@ -11,7 +11,7 @@ export function flat(s) {
     if (k === "a") { for (const [sk, sv] of Object.entries(v || {})) out[`a.${sk}`] = sv; }
     else if (k === "para") {
       for (const [sk, sv] of Object.entries(v.screens || {})) out[`para.screens.${sk}`] = sv;
-      out["para.saveFail"] = v.saveFail || 0; out["para.resumes"] = v.resumes || 0;
+      out["para.saveFail"] = v.saveFail || 0; out["para.resumes"] = v.resumes || 0; out["para.jumps"] = v.jumps || [];
     } else out[k] = v;
   }
   return out;

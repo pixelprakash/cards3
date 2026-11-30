@@ -124,6 +124,12 @@ export function SessionProvider({ children }) {
     return { ...p, a: { ...p.a, [id]: val } };
   }), [update]);
 
+  // S44: a jump made from the topic list or the picture panel. S46: coming back to an unfinished session.
+  const noteJump = useCallback((from, to) => update((p) => ({ ...p, para: { ...p.para, jumps: [...(p.para.jumps || []), { from, to }].slice(-80) } })), [update]);
+  const noteResume = useCallback(() => update((p) => ({ ...p, para: { ...p.para, resumes: (p.para.resumes || 0) + 1 } })), [update]);
+  const counted = useRef(false);   // the app was opened straight onto a screen of an unfinished session (a reload, a bookmark)
+  useEffect(() => { if (!counted.current && resumed && location.hash.startsWith("#/s/")) { counted.current = true; noteResume(); } }, []);
+
   // paradata: time on a screen, visits, skips, changes, taps on Next without a required answer
   const track = useCallback((id, patch) => update((p) => {
     const cur = p.para.screens[id] || { ms: 0, visits: 0, skips: 0, changes: 0, vtaps: 0 };
@@ -160,10 +166,10 @@ export function SessionProvider({ children }) {
   }, [flushLater, sendBox]);
 
   const value = useMemo(() => ({
-    session, update, setA, track, reach, noteDevice, flush: () => flushLater(0), startNew, resumed, dismissResume: () => setResumed(false),
+    session, update, setA, track, reach, noteDevice, noteJump, noteResume, flush: () => flushLater(0), startNew, resumed, dismissResume: () => setResumed(false),
     saveState, failures, submitState,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [session, saveState, failures, submitState, resumed, update, setA, track, reach, noteDevice, startNew, flushLater]);
+  }), [session, saveState, failures, submitState, resumed, update, setA, track, reach, noteDevice, noteJump, noteResume, startNew, flushLater]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

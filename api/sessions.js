@@ -1,12 +1,12 @@
 // Shared store for participant sessions (Vercel serverless function, Node runtime).
 //   POST   /api/sessions   a participant's browser saves the changed parts of its session (no login; cleaned here; rate limited)
 //   GET    /api/sessions   the researcher view reads every session, in pages; needs the signed-in researcher cookie (api/session.js)
-//   DELETE /api/sessions   a researcher deletes one session by id (signed in)
+//   DELETE /api/sessions   a researcher deletes sessions for good: { id } or { ids } (signed in)
 // Without a database the function answers 503 and each browser keeps its own copy.
 import { currentUser } from "./_auth.js";
 import { sanitisePatch, merge } from "./_record.js";
 import { deleteSession, getSession, hasDb, listSessions, putSession, validCursor } from "./_db.js";
-import { count, ipOf } from "./_limit.js";
+import { count, ipOf, sameSite } from "./_limit.js";
 
 const MAX_BODY = 600_000;
 // Limits for each 10 minutes. A room of participants on one Wi-Fi shares one address, so what is held tight is each
@@ -17,6 +17,7 @@ const parse = (b) => { if (typeof b === "string") { try { return JSON.parse(b); 
 
 export default async function handler(req, res) {
   if ((req.method === "GET" || req.method === "DELETE") && !currentUser(req)) return json(res, 401, { error: "Sign in first." });
+  if (req.method === "DELETE" && !sameSite(req)) return json(res, 403, { error: "Not allowed from here." });
   if (!hasDb()) return json(res, 503, { error: "The shared database is not connected." });
   try {
     if (req.method === "POST") {
@@ -46,9 +47,11 @@ export default async function handler(req, res) {
     }
     if (req.method === "DELETE") {
       let sent; try { sent = req.body; } catch { return json(res, 400, { error: "Not valid JSON." }); }
-      const id = String(parse(sent)?.id || "");
-      if (!/^[a-z0-9_-]{6,40}$/.test(id)) return json(res, 400, { error: "Not a valid session." });
-      return json(res, 200, { deleted: await deleteSession(id) });
+      const b = parse(sent) || {};
+      const ids = Array.isArray(b.ids) ? b.ids : [b.id];
+      if (!ids.length || ids.length > 500 || !ids.every((id) => typeof id === "string" && /^[a-z0-9_-]{6,40}$/.test(id))) return json(res, 400, { error: "Not a valid session." });
+      let deleted = 0; for (const id of ids) deleted += await deleteSession(id);
+      return json(res, 200, { deleted });
     }
     res.setHeader("allow", "GET, POST, DELETE");
     return json(res, 405, { error: "Method not allowed." });

@@ -17,12 +17,12 @@ A session takes 25 to 35 minutes, mostly on a phone. The participant names an im
 ```bash
 npm install
 npm run dev        # http://localhost:5173 , the API runs locally with an in-memory database
-npm run check      # 40 app checks (39 without the spark documents) and 8 server checks; no browser, account or key needed
-npm run e2e        # 10 browser tests in headless Chrome: a whole journey at phone size, and the failures that matter
+npm run check      # 43 app checks and 14 server checks; no browser, account or key needed
+npm run e2e        # 12 browser tests in headless Chrome: a whole journey at phone size, the researcher portal, and the failures that matter
 npm run build      # builds, then writes the landing page into index.html for search engines (scripts/prerender.mjs)
 ```
 
-`npm run dev` sets `LOCAL_DB=1`, so saving works without any account (the data is lost when the server stops). The researcher dashboard is at `/researcher`; add `?sample=1` to look at it with made-up data.
+`npm run dev` sets `LOCAL_DB=1`, so saving works without any account (the data is lost when the server stops). The researcher portal is at `/researcher`; add `?sample=1` to look at it with made-up data.
 
 `npm run images` rebuilds the option pictures and postcard layers from the PNG masters in `files/`, and draws the icons, grain tile and link-preview picture.
 
@@ -86,11 +86,29 @@ Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with r
 - **Saving.** The browser keeps a copy and sends only the parts that changed (`src/state/sync.js`), one request at a time and in order, with retry and back-off. No `keepalive`. A save that fails is kept and tried again; after two failures the participant sees the offline screen (S45). "Start again" always works.
 - **Server** (`api/`): `sessions.js` merges patches and checks required answers on submit; `summary.js` calls the Claude API with prompt P1; `email.js` stores an email in its own table with no session id; `session.js` and `_auth.js` are the researcher sign-in.
 - **Postcard** (`src/postcard/`): drawn on a canvas from the answers, a port of `files/06_Postcard_system/postcard_compositor_reference.py`. PNG (front and back side by side) or PDF (two pages) downloads are built in the browser.
-- **Researcher dashboard** (`src/researcher/`): overview and funnel, every question, the activities (tokens, practices, tensions, how it begins), the 12 statements with EEA and CIO scores, all the words people wrote, paradata, a participant sheet, and downloads (Excel, CSV wide and long, JSON, emails).
+- **Researcher portal** (`src/researcher/`): see below.
+
+## The researcher portal
+
+| Page | What the research team does there |
+|---|---|
+| Start | Counts, responses waiting for review, the latest responses, and a full copy of the data (with a reminder after 7 days in that browser). |
+| Responses | Search, filter and sort. Open one to read the answers in words, then include, exclude, mark as a test, tag or note it. Bulk actions, a bin with restore, and permanent deletion (typed confirmation). |
+| Events | Create, edit and delete events, and copy each event's link (`?e=CODE`). Deleting an event leaves its responses and tags. |
+| Emails | Add, correct, delete, search and download addresses. |
+| Overview to Paradata | Funnel, every question, the activities, the 12 statements with EEA and CIO scores, written words and paradata. Counts **included** responses only. |
+| Download | Excel, CSV (wide and long) and JSON, for included responses or everything except the bin. |
+| Guide, Setup check | What review states and warnings mean, a searchable column guide (also a sheet in the Excel file), and whether the hosting settings are in place. |
+
+- **Participants' answers cannot be edited.** Create, update and delete apply to the team's own records (reviews, events, emails). A whole response can be binned or deleted. A review is stored beside the answers and appears in downloads as `reference`, `review_status`, `review_tags` and `review_note`.
+- **Two participants may use the same name.** Responses are kept apart by a hidden random id. The portal shows a short reference (like `R-4K7QZP`) and says when a name is shared. Participants never see either.
+- **Warnings** (finished in under 8 minutes, or the same answer to all 12 statements) are prompts to read a response. Nothing is excluded automatically.
+- **The full copy** holds all responses (the bin included), reviews and events, without emails. The portal cannot load it back in, so it does not replace database backups.
+- Changes show only after the server accepts them. There is one researcher sign-in, so the portal does not record who made a change.
 
 ## What the participant's data looks like
 
-One session per participant. The id is internal and never shown (no participant code anywhere). Answers use the codes from the spec (`GOV_Q1`, `PEO_MAIN`, `TOK_P`, `TRD_OPEN_lean`, `IDEA_EEA` …). Paradata per screen: time, visits, skips, changes, taps on Next without a required answer, the order options were shown, the device at each screen change, the instrument version (`v3.0`), the prompt version (`P1`) and the event tag from `?e=EVENT-YEAR-CITY`. Emails are kept in a separate table and cannot be linked to answers.
+One session per participant. The id is internal and never shown (no participant code anywhere). Answers use the codes from the spec (`GOV_Q1`, `PEO_MAIN`, `TOK_P`, `TRD_OPEN_lean`, `IDEA_EEA` …). Paradata per screen: time, visits, skips, changes, taps on Next without a required answer, the order options were shown, the device at each screen change, topic jumps (`topic_jumps`, `topic_jump_list`), returns to an unfinished session (`resume_events`), the devices seen (`devices`), the instrument version (`v3.0`), the prompt version (`P1`) and the event tag from `?e=EVENT-YEAR-CITY`. Emails are kept in a separate table and cannot be linked to answers.
 
 ## Spark prompts
 
@@ -100,7 +118,7 @@ Sparks are on S04, S14 parts 1, 2 and 4, S29, S32, S35 (first turning point) and
 
 ## The server
 
-- **Functions** (`api/`): `sessions`, `session` (researcher sign-in), `summary`, `email`, `emails`, `health` (setup check, signed in). Postgres tables are created on first use: `ib_sessions`, `ib_contacts`, `ib_limits`.
+- **Functions** (`api/`): `sessions`, `session` (researcher sign-in), `summary`, `email`, `emails`, `reviews`, `events`, `health` (setup check, signed in). `_guard.js` makes every change to the team's records need a sign-in and come from this site. Postgres tables are created on first use: `ib_sessions`, `ib_contacts`, `ib_limits`, `ib_reviews`, `ib_events`.
 - **Saving** writes only if the stored copy is still the one the change was merged onto; otherwise it merges again, so saves arriving together do not erase each other.
 - **Emails** are stored with a random id and nothing else, and are exported alphabetically. Honest limit: someone with direct access to the database or to the host's request logs could still try to match them by timing, and the session records that an email was left (`email_left`, from the spec). If the promise needs to be stronger, collect emails in a separate form outside this app. If an earlier deployment created `ib_emails` (it had times), export anything needed and delete that table.
 - **Network addresses** are counted as keyed fingerprints and never stored. The host (Vercel) keeps its own request logs.
@@ -115,8 +133,18 @@ The server runs in **Singapore** (`sin1` in `vercel.json`). Neon has no region i
 2. Create the database: Vercel project > Storage > Create Database > Neon, region **Singapore (ap-southeast-1)**. It adds `DATABASE_URL` to the project by itself.
 3. In the project's Settings > Environment Variables add `RESEARCHER_PASSWORD` (16 characters or more), `SESSION_SECRET` (32 or more, random), `ANTHROPIC_API_KEY`, and later `SITE_URL`. To make a random value without showing it on screen: `openssl rand -base64 36 | pbcopy` (it goes to the clipboard). Set a monthly spend limit for the key in the Anthropic Console. Never put any of these in the repository or in a chat.
 4. Redeploy, sign in at `/researcher`, then open `/api/health` and then `/api/health?ai=1`. Every line should say `ok`.
-5. Finish one journey on a phone; the ending should say the answers reached the research team. In the dashboard that session shows `AI_status` `done` and a model name. Delete the test session.
+5. Finish one journey on a phone; the ending should say the answers reached the research team. In the portal that response shows `AI_status` `done` and a model name. Mark it as a test, or delete it.
 6. Turn on the database's point-in-time restore or backups, and agree how long the data is kept.
+
+### Before real participants: the database plan
+
+Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/introduction/plans), [Vercel integration](https://neon.com/docs/guides/vercel-managed-integration)) is enough for testing, not for research data:
+
+- It restores only the last 6 hours (and at most 1 GB of changes). It has 1 manual snapshot and no scheduled backups.
+- No uptime SLA, community support only, no protected branches, no IP allow list.
+- 100 compute-hours and 5 GB of transfer a month: using up either suspends the database until the next period or an upgrade. At the 1 GB storage limit, writes fail. Neon says these limits do not delete data.
+- On any plan, with a database created through Vercel: deleting it in Vercel deletes the Neon project (recoverable for 7 days while the integration remains), and uninstalling the integration deletes the Neon organisation and everything in it.
+- The [regions page](https://neon.com/docs/introduction/regions) says Free projects inactive for 90 days or more are subject to deletion. The sentence sits in a notice about Azure regions, so ask Neon whether it applies elsewhere.
 
 ## When things go wrong
 
@@ -143,12 +171,14 @@ The server runs in **Singapore** (`sin1` in `vercel.json`). Neon has no region i
 13. **Requirements** show quietly above Next before it is pressed. **Topics** says "Done", "Skipped" or "Not opened". **Option pictures** are larger (64px) with a little more contrast and colour, the same for every option.
 14. **Ending:** a line saying whether the answers arrived, and "Start a new one". **S38 without the AI:** the choices as labelled entries, with "Try writing the description again".
 15. **About this study** names the AI tool (Claude, made by Anthropic). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".
+16. **Email table:** spec S42 says "email, time". The time is not stored, so an address cannot easily be matched to a session (see The server).
+17. **Researcher portal:** neither the spec nor the web storyboard describes one (the mobile storyboard was not checked). Its review states, warnings and events are new, so please confirm how exclusions will be reported in the methods.
 
 ## Open items
 
 1. **Logo.** The temporary Futures of Learning logo was not in the project, so the app uses a small drawn sun mark and the name in type.
 2. **About this study** still needs the ethics approval number and a contact email: fill in `ethics` and `contact` in `src/content/landing.js` and they appear.
-3. **Team list:** "Mr. Soorya" has no role in the document, so none is shown.
+3. **Team list:** the third entry is "Mr. Musunuri Naga Sai Sri Surya Prakash, Research Assistant" (given on 30 November 2026, in place of "Mr. Soorya" in the document).
 4. **Spark prompts: questions for Sal.** (a) The black "question:" lines in three documents differ from the screens: S04 ("What do you want to experience ... that you cannot find anywhere else?"), S14 part 1 ("What do people explore, practise or create?") and part 4 ("What can people make, understand or change?"). The screens keep the storyboard wording, because only the numbered sentences are to be taken. (b) The red designer notes were ignored, as asked. If any of these are meant for the app, say so: a 50-character limit on turning points; the part 4 starter chips above the box, with every tap recorded; recording reorders as `MOM_STEP_reorders`; `HEADLINE_source` (the existing `HEADLINE_fallback` already says whether the summary supplied it); showing the current year where a prompt says 2026 (the same until January 2027). (c) The documents hold 144 numbered prompts; the red notes give higher counts for seven of them. Please confirm the lists are final before data collection, as adding or removing a prompt renumbers the ones after it.
 5. **Prompt P1** mentions the 2040 headline, but the headline is written after the summary.
 6. **S33 "Say more"** is in the storyboard but has no data field in the spec. It is saved as `TRD_note`.

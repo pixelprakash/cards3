@@ -3,7 +3,7 @@
 import { missingRequired } from "../src/flow/required.js";
 
 const TOP = new Set(["v", "event", "instrument", "promptVersion", "startedAt", "submittedAt", "furthest", "device", "devices", "consent", "role", "name", "ai", "postcard", "end"]);
-const PATH = /^(?:a\.S\d{2}|para\.screens\.S\d{2}|para\.saveFail|para\.resumes|[A-Za-z]{1,20})$/;
+const PATH = /^(?:a\.S\d{2}|para\.screens\.S\d{2}|para\.saveFail|para\.resumes|para\.jumps|[A-Za-z]{1,20})$/;
 const MAX_VALUE = 60_000;       // one part of the session
 const MAX_PATCH = 400_000;      // one request
 const MAX_TOTAL = 1_000_000;    // the whole stored session
