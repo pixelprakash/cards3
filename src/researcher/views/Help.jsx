@@ -28,7 +28,7 @@ export default function Help() {
           <p>Answers cannot be edited, by design: the data stays as the participant gave it. Your status, tags and note are stored beside it and appear in downloads as review_status, review_tags and review_note.</p>
         </section>
         <section className="card"><h3>Coding written answers</h3>
-          <p>The description of each place is written by the AI, and a participant may edit it. It is not their own voice. The Words page and the documents leave it out unless you ask; in the data files it is in AI_text and AI_edit_text.</p>
+          <p>On S38 a participant may ask for a story about their place. The AI writes it from their answers, and they may edit, rewrite or remove it. It is not their own voice, and neither is a headline copied from its title (headline_source). The Words page and the documents leave both out unless you ask; in the data files the story is in AI_text and AI_edit_text, with the AI's list of added or missing details in AI_needs_review.</p>
           <h3>Warnings</h3>
           <p>Shown when a finished response took under {QUICK_MINUTES} minutes (the exercise is planned for 25 to 35), or gave the same answer to all 12 statements. They are hints for you to read the response. Nothing is excluded automatically, and your methods should say how you decided.</p>
           <h3>Names and references</h3>

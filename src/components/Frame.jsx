@@ -51,6 +51,7 @@ export default function Frame({
   const [arrival, setArrival] = useState("");
 
   const topic = topicOf(id);
+  const review = Boolean(state?.review) && id !== "S38";
   // Skip is only a choice while there is nothing to keep: once something is answered, Next is the one way forward
   const optional = (skippable ?? !REQUIRED_SCREENS.includes(id)) && !hasAnswer(id, session);
 
@@ -102,6 +103,7 @@ export default function Frame({
       return;
     }
     if (onNext) { const r = await onNext(); if (r === false) return; if (typeof r === "string") { go(r); return; } }
+    if (review) { movedAt = performance.now(); flush(); go("S38"); return; }   // they came from their summary to change this
     const to = nextOf(session, id);
     if (!to) return;
     movedAt = performance.now();
@@ -109,16 +111,17 @@ export default function Frame({
     flush();
     if (topic && topic.screens[topic.screens.length - 1] === id && !reduce) warmLight();
     go(to);
-  }, [id, session, hintOverride, onNext, onInvalid, topic, reduce, go, reach, track, flush]);
+  }, [id, session, hintOverride, onNext, onInvalid, topic, reduce, go, reach, track, flush, review]);
 
   const skip = useCallback(() => {
     track(id, { skips: 1 });
+    if (review) { flush(); go("S38"); return; }
     const to = nextOf(session, id);
     if (!to) return;
     reach(to); flush(); go(to);
-  }, [id, session, go, reach, track, flush]);
+  }, [id, session, go, reach, track, flush, review]);
 
-  const back = useCallback(() => { const p = prevOf(session, id); if (p) go(p, false); else navigate("/"); }, [session, id, go, navigate]);
+  const back = useCallback(() => { if (review) { go("S38", false); return; } const p = prevOf(session, id); if (p) go(p, false); else navigate("/"); }, [session, id, go, navigate, review]);
 
   // the hint goes away when the participant answers
   useEffect(() => { if (hint && !check(id, session)) setHint(""); }, [session, id, hint]);
@@ -158,7 +161,7 @@ export default function Frame({
                 {extraRight}
                 {optional && <button type="button" className="skip" onClick={skip}>Skip</button>}
                 <span className="keyhint" aria-hidden="true">{MOD} + Enter</span>
-                <button type="button" ref={btn} className="btn primary go" onClick={next} aria-keyshortcuts="Control+Enter Meta+Enter">{primary}<span className="arrow" aria-hidden="true">→</span></button>
+                <button type="button" ref={btn} className="btn primary go" onClick={next} aria-keyshortcuts="Control+Enter Meta+Enter">{review ? "Back to my summary" : primary}<span className="arrow" aria-hidden="true">→</span></button>
               </span>
             </div>
           </footer>

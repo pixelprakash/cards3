@@ -24,7 +24,10 @@ import { renderDocx } from "../src/researcher/docx.js";
 import { renderPdf, wrap, plainFont } from "../src/researcher/pdfdoc.js";
 import { resolve } from "../src/postcard/compose.js";
 import { ratio, aa } from "../src/flow/contrast.js";
-import { facts } from "../src/summary/facts.js";
+import { gather, storyInput } from "../src/summary/answers.js";
+import { keptStory, storyText, storyTitle } from "../src/summary/text.js";
+import { PROMPT_TEMPLATE } from "../api/_story_prompt.js";
+import { parseStory, systemPrompt } from "../api/_ai.js";
 import { ALT, LANDMARKS, sceneSVG, iconSVG } from "../src/art/scene.js";
 import { STUDY } from "../src/content/landing.js";
 import { SPARK_SETS, promptsOf } from "../src/content/sparks.js";
@@ -303,9 +306,37 @@ t("metrics agree with an independent count", () => {
   const q = M.choice(list, "S06"); assert.equal(q.rows.find((r) => r.code === "ELECT").n, list.filter((s) => s.a.S06?.sel.includes("ELECT")).length);
   const w = wide(list[3]); assert.equal(typeof w.IDEA_EEA === "number" || w.IDEA_EEA === "", true);
 });
-t("AI facts mention a familiar practice only when it was dropped or changed", () => {
-  const s = filled(); s.a.S31 = { v: { LECT: "K", EXAM: "D", SEM: "C" }, how: { SEM: "shorter blocks" } };
-  const f = facts(s).join("\n"); assert.ok(f.includes("dropped Exams and grades")); assert.ok(f.includes("changed Semesters and timetables")); assert.ok(!f.includes("Lectures"));
+t("story: the prompt is the research team's, word for word, with only its three blanks filled", () => {
+  assert.equal(createHash("sha256").update(PROMPT_TEMPLATE).digest("hex").slice(0, 16), "95ac4a8b2ed3047e");
+  const filled = systemPrompt();
+  assert.equal(filled, PROMPT_TEMPLATE.split("PARTICIPANT_ANSWERS:\n{")[0].replace("{150 or 300}", "300").replace("{Hopeful / Thoughtful / More dramatic}", "Hopeful, thoughtful, slightly dramatic").trim());
+});
+t("story: the input is the participant's answers with their screen numbers, never the twelve statements, and says whether words may be quoted", () => {
+  const s = filled(); s.a.S31 = { v: { LECT: "K", EXAM: "D", SEM: "C" }, how: { SEM: "shorter blocks" } }; s.a.S36 = { IDEA_01: 4 }; s.a.S39 = { pos: "my reflection afterwards" };
+  const input = storyInput(s), text = JSON.stringify(input);
+  assert.equal(input.learning_community_name, s.name.final || s.name.first); assert.equal(input.include_open_reflection, false); assert.equal(storyInput(s, { includeReflection: true }).include_open_reflection, true);
+  assert.equal(input.governance.screen, "S06"); assert.ok(input.governance.who_decides);
+  assert.deepEqual(input.familiar_practices.practices.map((x) => [x.practice, x.decision, x.how]), [["Lectures", "keep", undefined], ["Exams and grades", "drop", undefined], ["Semesters and timetables", "change", "shorter blocks"]]);
+  assert.ok(!text.includes("IDEA_") && !/S3[6-9]/.test(text) && !text.includes("my reflection afterwards") && !text.includes("{name}"));
+  assert.ok(gather(s).every((x) => x.screen && x.label && x.shown && x.shown.length <= 150), "the summary on screen is short");
+});
+t("story: only a reply in the asked-for form is a story", () => {
+  const long = "A first morning at the school, with enough words in it to be a story and not just a line or two of nothing at all.";
+  assert.deepEqual(parseStory(`**TITLE:** "The River Walk"\n\n**STORY:**\n${long}\n\n**CHOICES SHOWN:** open access; projects; outdoors.\n**NEEDS REVIEW:** None`), { title: "The River Walk", story: long, choices: ["open access", "projects", "outdoors"], review: [] });
+  assert.deepEqual(parseStory(`## TITLE: Walk\nSTORY: ${long}\nCHOICES SHOWN:\n1. one\n2. two\nNEEDS REVIEW:\n- a hall\n- a map`).review, ["a hall", "a map"]);
+  for (const bad of [long, `STORY: ${long}`, "TITLE: x\nSTORY: too short", ""]) assert.equal(parseStory(bad), null);
+});
+t("story: a removed story is used nowhere, and the AI's wording is never counted as the participant's", () => {
+  const s = filled(); s.ai = { status: "done", use: "story", title: "A day at River School", text: "River School wakes early.", editText: "", generatedFor: s.name.final || s.name.first, check: "yes", versions: 2, includeReflection: true, choices: ["open access"], review: ["a bell"] };
+  assert.ok(keptStory(s)); assert.equal(storyText(s), "River School wakes early."); assert.equal(storyTitle(s), "A day at River School");
+  assert.equal(keptStory({ ...s, ai: { ...s.ai, use: "removed" } }), null); assert.equal(keptStory({ ...s, ai: { status: "failed", use: "summary only" } }), null);
+  s.a.S40 = { headline: "A day at River School", headlineUsed: "A day at River School", headlineFrom: "story" };
+  let w = wide(s); assert.deepEqual([w.headline_source, w.story_choice, w.story_reflects_choices, w.story_versions, w.story_include_reflection, w.AI_title, w.AI_needs_review], ["story title", "story", "yes", 2, 1, "A day at River School", "a bell"]);
+  assert.equal(M.words([s]).find((x) => x.field === "HEADLINE_text").ai, true);
+  s.a.S40.headline = "A day at River School, again"; assert.equal(wide(s).headline_source, "story title, changed");
+  s.a.S40 = { headline: "My own words" }; assert.equal(wide(s).headline_source, "participant"); assert.equal(M.words([s]).find((x) => x.field === "HEADLINE_text").ai, false);
+  s.a.S40 = { headline: "", fallback: true }; assert.equal(wide(s).headline_source, "skipped: story title");
+  assert.ok(table([s]).cols.every(describes(codebook())), "every column is in the guide");
 });
 
 // the text inside a Word file, and inside a PDF's page streams (its text is written as hex)
@@ -339,7 +370,7 @@ t("documents: a response says the same things in Word and in PDF, and hostile te
 });
 t("documents: AI-written text is never passed off as the participant's words", () => {
   const list = makeSamples(40); const w = M.words(list);
-  assert.ok(w.some((x) => x.ai) && w.filter((x) => x.field === "AI summary").every((x) => x.ai && /^AI description/.test(x.label)));
+  assert.ok(w.some((x) => x.ai) && w.filter((x) => x.field === "AI summary").every((x) => x.ai && /^AI story/.test(x.label)));
   assert.ok(w.filter((x) => !x.ai).every((x) => !/^[A-Z]+(_[A-Z0-9a-z]+)+$/.test(x.label) && x.label !== x.field), "questions are named in words, not column codes");
   const items = w.map((x) => ({ ...x, ref: "R-1" }));
   assert.ok(docxText(renderDocx(DOCS.wordsDoc(items, { withAi: true }))).includes("[AI] "));

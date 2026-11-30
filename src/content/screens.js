@@ -3,7 +3,7 @@
 // (spec section 3); the only fixed research items that may use them are the 12 statements and the consent bullet.
 
 export const INSTRUMENT = "v3.0";
-export const PROMPT_VERSION = "P1";
+export const PROMPT_VERSION = "F1";   // the design-fiction story prompt (api/_story_prompt.js)
 
 // ---------- Topics (colour pair, motif, everyday title, grey academic label) ----------
 // `screens` are the screen ids of the topic. Progress fills by topic (spec 7).
@@ -366,10 +366,21 @@ export const REFLECTION = {
   q2: "What was difficult, or where did your ideas clash?",
 };
 
+// S38, the design-fiction story. The wording is the research team's suggested interface copy (30 November 2026); where
+// they wrote "University of Elsewhere", the participant's own name for their place appears.
+export const STORY = {
+  heading: "{name}, imagined in a day",
+  intro: "We can turn your answers into a short story about one possible day. It is fiction, not a prediction.",
+  create: "Create my story", keep: "Keep the summary only", goOn: "Continue with my summary", waiting: "Writing your story…",
+  fiction: "A story, not a prediction.", check: "Does this story reflect your choices?",
+  unavailable: "The story preview is not available right now.", safe: "Your answers are saved. Your summary is below.",
+  busy: "There have been many tries. Please wait a while before trying again.", again: "A new version could not be written. This is the one you had.",
+};
+
 export const POSTCARD = {
   hint: "Write the headline that {name} sends back to today.",
   label: "Your 2040 headline", example: "For example: River town graduates now advise the national water mission",
-  skip: "If you skip it, a line from your summary is used.", max: 90,
+  skip: "If you skip it, your story's title is used, or the name of your place.", max: 90,
   thanks: "Thank you for contributing to the imagination exercise on new learning models.",
 };
 

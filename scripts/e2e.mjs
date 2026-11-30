@@ -2,6 +2,7 @@
 // matter are made to happen. Starts its own dev server with an in-memory database. No extra packages.
 //   npm run e2e            (set CHROME=/path/to/chrome if it is not in the usual place on a Mac)
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,10 +16,22 @@ const password = randomBytes(12).toString("hex");   // for this run only
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (what, fn, ms = 15_000) => { const end = Date.now() + ms; for (;;) { try { const v = await fn(); if (v) return v; } catch { /* not ready */ } if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`); await sleep(150); } };
 
+// A stand-in for the AI service on this machine: no key, no cost. It can be switched off, and keeps what it was asked.
+const ai = { down: false, slow: 0, asked: [], count: 0 };
+const fakeAi = createServer((req, res) => {
+  let raw = ""; req.on("data", (d) => (raw += d)); req.on("end", () => {
+    const body = JSON.parse(raw || "{}");
+    if (ai.down) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "switched off for the test" } })); return; }
+    ai.asked.push(body); const n = ++ai.count;
+    const text = `TITLE: A Morning at River School, draft ${n}\nSTORY: By late morning the learners had spread their map across the long table. A neighbour checked one name and asked what had not been measured yet.\n\nWhen they disagreed, everyone sat down together. No one called the map finished.\nCHOICES SHOWN:\n- open access\n- shared decisions\n- project-based learning\nNEEDS REVIEW:\n- The long table is an added scene detail.`;
+    setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-5", stop_reason: "end_turn", content: [{ type: "text", text }], usage: { input_tokens: 1, output_tokens: 1 } })); }, ai.slow);
+  });
+});
+await new Promise((r) => fakeAi.listen(0, "127.0.0.1", r));
 const profile = mkdtempSync(join(tmpdir(), "e2e-chrome-"));
-const server = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], { env: { ...process.env, LOCAL_DB: "1", RESEARCHER_PASSWORD: password }, stdio: "ignore", detached: true });
+const server = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], { env: { ...process.env, LOCAL_DB: "1", RESEARCHER_PASSWORD: password, ANTHROPIC_API_KEY: "test-only-not-a-key", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakeAi.address().port}`, ANTHROPIC_MODEL: "" }, stdio: "ignore", detached: true });
 const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
-const stop = () => { try { process.kill(-server.pid); } catch { /* gone */ } chrome.kill(); };
+const stop = () => { try { process.kill(-server.pid); } catch { /* gone */ } chrome.kill(); fakeAi.close(); };
 
 const errors = [];
 let ws, id = 0; const waiting = new Map();
@@ -55,7 +68,8 @@ const serverSessions = async () => {
 };
 
 let passed = 0;
-const test = async (name, fn) => { try { await fn(); passed++; console.log(`  ok    ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message}`); process.exitCode = 1; } };
+const test = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return;   // ONLY="part of a name" runs just those
+  try { await fn(); passed++; console.log(`  ok    ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message}`); process.exitCode = 1; } };
 
 try {
   await until("the dev server", async () => (await fetch(BASE)).ok, 30_000);
@@ -119,6 +133,13 @@ try {
         assert.equal(n, 6, `${now} shows six statements`);
         for (let i = 0; i < n; i++) await choose(`QA('.stmt')[${i}].querySelectorAll('input')[3]`, `QA('.stmt')[${i}].querySelectorAll('.r')[3]`, `${now} statement ${i + 1}`, true);
       }
+      if (now === "S38" && (await on(`return !Q('.fiction')`))) {
+        assert.ok(await on(`return QA('.review-list dl > div').length >= 10 && !!Q('.story-offer') && Q('.btn.go').textContent.includes('Create my story')`), "S38 first shows the summary, then offers a story");
+        await tap(`Q('.btn.go')`, "S38 Create my story");
+        await until("the story", () => on(`return !!Q('.fiction h2')`), 30_000); await sleep(500);
+        await choose(`QA('.story-check .chip')[0]`, `QA('.story-check .chip')[0]`, "S38 the story reflects my choices: yes");
+        await tap(`QA('.story-actions button').find((b) => b.textContent.includes('Use this on my postcard'))`, "S38 Use this on my postcard"); await sleep(400);
+      }
       await sleep(500);
       await tap(`Q('.btn.go')`, `${now} Next`);
     }
@@ -131,6 +152,8 @@ try {
     assert.ok(sent?.submittedAt, "this response is on the server, submitted");
     assert.deepEqual([sent.consent?.ok, sent.design?.start, sent.design?.how, Object.keys(sent.a.S36 || {}).length, Object.keys(sent.a.S37 || {}).length], [true, design, "link", 6, 6], "consent, design and all twelve statements arrived");
     assert.ok(seen.length >= 25, `the long path was taken (${seen.length} screens)`);
+    assert.deepEqual([sent.ai?.status, sent.ai?.use, sent.ai?.check, sent.ai?.promptVersion, sent.a.S40?.headlineFrom], ["done", "story", "yes", "F1", "story"], "the story and what they did with it arrived");
+    assert.equal(sent.a.S40.headlineUsed, sent.ai.title);
     // the postcard can be taken away, as a picture and as a PDF
     await page(`window.files = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.lastBlob = b; return make(b); }; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { files.push({ name: this.download, size: window.lastBlob.size }); return; } return click.call(this); };`);
     for (const [i, kind] of ["png", "pdf"].entries()) {
@@ -148,8 +171,9 @@ try {
   for (const [design, size] of [["B", "phone"], ["A", "phone"], ["A", "laptop"], ["B", "laptop"]]) {
     await test(`a whole journey in design ${design} on a ${size}, with real clicks: every choice shows, every screen fits, the answers arrive`, () => journey(design, size));
   }
+  // (between tests: open a page of the site first, so this works even when only some tests are run)
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
-  await page(`localStorage.clear()`);
+  await send("Page.navigate", { url: `${BASE}/manifest.webmanifest` }); await sleep(600); await page(`localStorage.clear()`);
 
   await test("every kind of choice looks chosen, in both designs", async () => {
     const unseen = [];
@@ -157,7 +181,7 @@ try {
     for (const design of ["A", "B"]) for (const [what, screen, control, face, mark] of [
       ["consent box", "S02", `Q('.check input')`, `Q('.check .box')`, true], ["answer card", "S06", `Q('.cards .card')`, `Q('.cards .card')`], ["yes or no", "S07", `Q('.yn .btn')`, `Q('.yn .btn')`],
       ["assessment chip", "S19", `Q('.chips .chip[aria-checked]')`, `Q('.chips .chip[aria-checked]')`], ["keep, change, drop", "S31", `Q('.s3')`, `Q('.s3')`], ["tension", "S33", `Q('.chips .chip')`, `Q('.chips .chip')`],
-      ["how it begins", "S35", `Q('.chips .chip[aria-checked]')`, `Q('.chips .chip[aria-checked]')`], ["statement", "S36", `Q('.opt5 input')`, `Q('.opt5 .r')`, true],
+      ["how it begins", "S35", `Q('.chips .chip[aria-checked]')`, `Q('.chips .chip[aria-checked]')`], ["statement", "S36", `Q('.opt5 input')`, `Q('.opt5 .r')`, true], ["include my reflection", "S38", `Q('.story-offer .check input')`, `Q('.story-offer .check .box')`, true],
     ]) {
       await seed({ furthest: screen === "S02" ? "S02" : "S40", a: { S17: { path: "DETAIL" } }, ...(screen === "S02" ? { consent: null } : {}) });
       await page(`localStorage.setItem('ib.design.v1', JSON.stringify({ look: '${design}', how: 'switch' }))`);
@@ -431,6 +455,110 @@ try {
     await page(`localStorage.clear()`);
   });
 
+  await test("the story (S38): summary first, only when asked, honest when unavailable, and editable, rewritable and removable, in both designs", async () => {
+    // the app writes to the phone a moment after a change, so wait for what is expected rather than for a fixed time
+    const saved = (what, check) => until(what, async () => check(await session()));
+    const answersOf = async () => JSON.stringify((await session()).a.S08);
+    for (const design of ["B", "A"]) {
+      await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+      await seed({ furthest: "S38", a: { S04: { text: "a school that follows the monsoon" }, S06: { sel: ["ALL"], shown: [] }, S08: { sel: ["ANY"], shown: [] }, S15: { sel: ["PUBLIC"], shown: [] }, S17: { path: "CONTINUE" } } });
+      await page(`localStorage.setItem('ib.design.v1', JSON.stringify({ look: '${design}', how: 'switch' }))`);
+      ai.down = false; const asked = ai.asked.length;
+      await open("/#/s/S38"); await sleep(900);
+      const first = await on(`return { story: !!Q('.fiction'), summary: QA('.review-list dt').map((x) => x.textContent), offer: Q('.story-offer')?.textContent, go: Q('.btn.go').textContent, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, order: !!(Q('.review-list').compareDocumentPosition(Q('.story-offer')) & 4) }`);
+      assert.deepEqual([first.story, first.order, first.sideways], [false, true, 0], `${design}: no story until asked; the summary comes first`);
+      assert.ok(first.summary.includes("Who can join") && first.offer.includes("It is fiction, not a prediction") && first.offer.includes("Keep the summary only") && first.go.includes("Create my story"));
+      assert.equal(ai.asked.length, asked, `${design}: nothing is sent to the AI until asked`);
+
+      // the AI cannot be reached: no made-up story, a plain explanation, and the summary
+      ai.down = true; await tap(`Q('.btn.go')`, "Create my story"); await until("the unavailable message", () => on(`return Q('.story-area')?.textContent.includes('not available right now')`), 40_000);
+      assert.deepEqual(await on(`return { story: !!Q('.fiction'), summary: QA('.review-list dt').length >= 3, go: Q('.btn.go').textContent.includes('Continue with my summary') }`), { story: false, summary: true, go: true });
+      ai.down = false; const before = await answersOf();
+      await tap(`QA('.story-area button').find((b) => b.textContent.trim() === 'Try again')`, "Try again"); await until("the story", () => on(`return !!Q('.fiction h2')`), 30_000); await sleep(600);
+      const shown = await on(`return { title: Q('.fiction h2').textContent, note: Q('.fiction-note').textContent, check: Q('.story-check legend').textContent, lists: QA('.story-list h3').map((x) => x.textContent), paragraphs: QA('.fiction .story').length, summaryBelow: !!(Q('.fiction').compareDocumentPosition(Q('.review-list')) & 4), buttons: QA('.story-actions button').map((b) => b.textContent), go: Q('.btn.go').textContent, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }`);
+      assert.match(shown.title, /A Morning at River School/);
+      assert.deepEqual([shown.note, shown.check, shown.paragraphs, shown.summaryBelow, shown.sideways], ["A story, not a prediction.", "Does this story reflect your choices?", 2, true, 0]);
+      assert.deepEqual(shown.buttons, ["Edit story", "Try another version", "Use this on my postcard"]);
+      assert.deepEqual(shown.lists, ["Please check: added or missing", "Choices shown in this story"]); assert.ok(shown.go.includes("This is River School"));
+      let sent = ai.asked.at(-1).messages[0].content;
+      assert.ok(sent.includes('"include_open_reflection": false') && sent.includes('"screen": "S08"') && sent.includes("a school that follows the monsoon"));
+      assert.ok(!sent.includes((await session()).id), "no id goes to the AI");
+      if (design === "A") continue;   // the same page in the other design: what follows is behaviour, tried once
+
+      // edit, then another version: the edit is not thrown away without being asked
+      await tap(`QA('.story-actions button')[0]`, "Edit story"); await sleep(300); await on(`type(Q('.fiction textarea'), 'My own telling of the day.'); await W(300)`); await tap(`QA('.story-actions button')[0]`, "Done editing"); await sleep(300);
+      await saved("the edit to be saved", (x) => x.ai.edited === true && x.ai.editText === "My own telling of the day.");
+      const calls = ai.asked.length; await tap(`QA('.story-actions button')[1]`, "Try another version"); await sleep(500);
+      assert.deepEqual([ai.asked.length, await on(`return QA('.story-actions button')[1].textContent`)], [calls, "Replace my edits with a new version"]);
+      await tap(`QA('.story-actions button')[1]`, "Replace my edits"); await until("version 2", () => session().then((x) => x.ai?.versions === 2), 30_000); await sleep(500);
+      // remove added details: the earlier story goes back to be rewritten
+      await tap(`QA('.story-check .chip')[2]`, "Remove details"); await until("version 3", () => session().then((x) => x.ai?.versions === 3), 30_000); await sleep(500);
+      sent = ai.asked.at(-1).messages[0].content; assert.ok(sent.includes("added details to be removed") && sent.includes("EARLIER_STORY") && sent.includes("The long table is an added scene detail."));
+      assert.equal((await session()).ai.removedDetails, true);
+      // its title on the postcard, and off again
+      await tap(`QA('.story-actions button')[2]`, "Use this on my postcard");
+      await saved("the title on the postcard", (x) => x.a.S40?.headlineFrom === "story" && x.a.S40.headline === x.ai.title.slice(0, 90));
+      await sleep(400); await tap(`QA('.story-actions button')[2]`, "take it off the postcard");
+      await saved("the title off the postcard", (x) => x.a.S40?.headline === "" && x.ai.onPostcard === false);
+      await sleep(400); await tap(`QA('.story-actions button')[2]`, "Use this on my postcard");
+      await saved("the title on the postcard again", (x) => x.a.S40?.headlineFrom === "story" && Boolean(x.a.S40.headline));
+      assert.equal(await answersOf(), before, "the story never changes the answers");
+
+      // an Edit link goes to that screen and straight back
+      await tap(`QA('.review-list button').find((b) => b.getAttribute('aria-label') === 'Edit: Who can join')`, "Edit: Who can join"); await sleep(900);
+      assert.deepEqual(await on(`return [at(), Q('.btn.go').textContent.includes('Back to my summary')]`), ["S08", true]);
+      await tap(`QA('.cards .card')[1]`, "another answer"); await sleep(600); await tap(`Q('.btn.go')`, "Back to my summary"); await sleep(900);
+      assert.equal(await on(`return at()`), "S38"); assert.notEqual(await answersOf(), before);
+      assert.ok(await on(`return Q('.fiction').textContent.includes('You changed answers after this story was written')`));
+      await saved("the jump", (x) => x.para.jumps?.at(-1)?.from === "S38" && x.para.jumps.at(-1).to === "S08");
+
+      // remove the story: it leaves the postcard too, and a new one can be made, this time allowed to quote
+      await tap(`QA('.fiction button').find((b) => b.textContent.startsWith('Remove the story'))`, "Remove the story"); await sleep(700);
+      await saved("the removal", (x) => x.ai.use === "removed" && x.a.S40.headline === "");
+      assert.equal(await on(`return !!Q('.fiction')`), false);
+      await tap(`Q('.story-offer .check input')`, "Include my reflection"); await sleep(300); await tap(`Q('.btn.go')`, "Create my story again");
+      await until("a new story", () => on(`return !!Q('.fiction h2')`), 30_000); assert.ok(ai.asked.at(-1).messages[0].content.includes('"include_open_reflection": true'));
+      await sleep(500); await tap(`QA('.fiction button').find((b) => b.textContent.startsWith('Remove the story'))`, "Remove the story"); await sleep(500);
+      await tap(`QA('.story-offer button').find((b) => b.textContent.trim() === 'Keep the summary only')`, "Keep the summary only"); await sleep(900);
+      assert.equal(await on(`return at()`), "S39");
+      for (let i = 0; i < 6 && (await on(`return at()`)) !== "S40"; i++) { await on(`(Q('.skip') || Q('.btn.go')).click()`); await sleep(700); }
+      await until("the postcard", () => on(`return !!Q('#hl')`));
+      assert.ok(await on(`return Q('#hl').value === ''`), "a removed story is not on the postcard");
+    }
+    ai.down = false; await page(`localStorage.clear()`);
+  });
+
+  await test("the story (S38): the wait can be left, a late reply is ignored, a failed new try says so, and a cut-off wait ends", async () => {
+    const saved = (what, check) => until(what, async () => check(await session()));
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+    const a = { S06: { sel: ["ALL"], shown: [] }, S08: { sel: ["ANY"], shown: [] }, S15: { sel: ["PUBLIC"], shown: [] }, S17: { path: "CONTINUE" } };
+    await seed({ furthest: "S38", a }); ai.down = false; ai.slow = 2500;
+    await open("/#/s/S38"); await sleep(900);
+    // keeping the summary while the story is being written goes on, and the reply that arrives later changes nothing
+    await tap(`Q('.btn.go')`, "Create my story"); await until("the wait", () => on(`return Q('.story-area')?.textContent.includes('Keep the summary only')`));
+    const asked = ai.count; await sleep(500);
+    await tap(`QA('.story-area button').find((b) => b.textContent.trim() === 'Keep the summary only')`, "Keep the summary only, while writing"); await sleep(900);
+    assert.equal(await on(`return at()`), "S39");
+    await sleep(3000); assert.ok(ai.count >= asked);
+    await saved("the cancelled wait", (x) => x.ai.status === "cancelled" && x.ai.use === "summary only" && !x.ai.text);
+    await open("/#/s/S38"); await sleep(900);
+    assert.deepEqual(await on(`return [!!Q('.fiction'), !!Q('.story-offer'), !!Q('.skeleton')]`), [false, true, false]);
+    // asking again works; after removing that story, a new try that fails says so instead of doing nothing
+    ai.slow = 0; await tap(`Q('.btn.go')`, "Create my story"); await until("the story", () => on(`return !!Q('.fiction h2')`), 30_000); await sleep(600);
+    await tap(`QA('.fiction button').find((b) => b.textContent.startsWith('Remove the story'))`, "Remove the story"); await sleep(600);
+    ai.down = true; await tap(`Q('.btn.go')`, "Create my story"); await until("the unavailable message", () => on(`return Q('.story-area')?.textContent.includes('not available right now')`), 40_000);
+    assert.deepEqual(await on(`return [!!Q('.fiction'), Q('.btn.go').textContent.includes('Continue with my summary')]`), [false, true]);
+    await sleep(500); await tap(`Q('.btn.go')`, "Continue with my summary"); await sleep(900);
+    assert.equal(await on(`return at()`), "S39");
+    await saved("the summary kept", (x) => x.ai.use === "removed" && x.ai.problem === "" && Boolean(x.ai.text));
+    // the page was closed while a story was being written: the wait ends by itself
+    await seed({ furthest: "S38", a, ai: { status: "pending", at: new Date(Date.now() - 86_000).toISOString() } });
+    await open("/#/s/S38");
+    assert.ok(await on(`return !!Q('.skeleton')`), "still waiting");
+    await until("the end of the wait", () => on(`return !Q('.skeleton') && Q('.story-area').textContent.includes('not available right now')`), 20_000);
+    ai.down = false; ai.slow = 0; await page(`localStorage.clear()`);
+  });
+
   await test("password guessing is cut off", async () => {
     let last = 0;
     for (let i = 0; i < 12 && last !== 429; i++) last = (await fetch(`${BASE}/api/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ user: "Salil", password: `wrong-guess-${i}` }) })).status;
@@ -439,7 +567,7 @@ try {
 
   await test("another website cannot ask for an AI summary", async () => {
     const r = await fetch(`${BASE}/api/summary`, { method: "POST", headers: { "content-type": "application/json", origin: "https://elsewhere.example" }, body: "{}" });
-    assert.ok([403, 503].includes(r.status), String(r.status));   // 503 when no AI key is set at all
+    assert.equal(r.status, 403);
   });
 
   await test("no JavaScript errors during the ordinary journeys", async () => assert.deepEqual(errors, []));

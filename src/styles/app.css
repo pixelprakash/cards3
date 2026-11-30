@@ -444,16 +444,33 @@ button, label, a, input, summary { touch-action: manipulation; -webkit-tap-highl
 .skeleton i { height: 15px; border-radius: 99px; background: var(--line); animation: breathe 1.5s ease-in-out 3; }
 .skeleton i:nth-child(2) { width: 92%; } .skeleton i:nth-child(3) { width: 97%; } .skeleton i:nth-child(4) { width: 58%; }
 
-/* S38 */
+/* S38: the summary of the answers, and the story made from them if asked for */
 .meet-h { display: flex; align-items: center; gap: 14px; }
 .meet-h .q { min-width: 0; }
-.summary { margin-top: 18px; }
 .story { font: 400 1.25rem/1.7 var(--serif); margin-bottom: 14px; }
 @keyframes breathe { 50% { opacity: 0.45; } }
 .editbox { background: var(--card); border-radius: 14px; padding: 14px 18px; margin-top: 20px; display: grid; gap: 6px; }
 .edit-name { display: grid; gap: 8px; }
-.links { display: flex; gap: 18px; }
-
+.story-area:not(:empty) { margin-top: 14px; }
+.fiction { margin-top: 4px; }
+.fiction-note { display: inline-block; font-size: var(--fs-sm); font-weight: 700; padding: 3px 12px; border: 1.5px dashed var(--edge); border-radius: 6px; margin-bottom: 12px; }
+.fiction h2 { font: 600 clamp(1.5rem, 1.2rem + 1.2vw, 2rem)/1.2 var(--serif); margin: 0 0 14px; overflow-wrap: anywhere; }
+.fiction .story { overflow-wrap: anywhere; }
+.story-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.story-note { margin-top: 14px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; display: grid; gap: 8px; }
+.story-check { border: 0; padding: 0; margin: 26px 0 8px; min-width: 0; }
+.story-check legend { font-weight: 700; font-size: var(--fs-lg); padding: 0; }
+.story-list { margin-top: 18px; }
+.story-list h3 { font: 700 var(--fs-body)/1.4 var(--sans); }
+.story-list ul { padding-left: 20px; margin-top: 6px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.review-list { margin-top: 30px; border-top: 2px solid var(--ink); padding-top: 4px; scroll-margin-top: calc(var(--chrome-h) + 12px); }
+.review-list dl { margin: 0; }
+.review-list dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.review-list dt { grid-column: 1; font-size: var(--fs-sm); color: var(--sub); }
+.review-list dd { grid-column: 1; margin: 0; overflow-wrap: anywhere; }
+.review-list .linklike { grid-column: 2; grid-row: 1 / span 2; min-width: 44px; min-height: 44px; justify-content: center; }
+.story-offer { margin-top: 24px; padding: 18px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.story-offer .lead { margin: 0; color: var(--ink); }
 /* S40, S42 */
 .pc { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 6px; box-shadow: 0 18px 40px rgba(15, 26, 61, 0.2); background: #FAF6EE; }
 .pc-pair { display: grid; gap: 18px; max-width: 540px; margin: 18px 0 6px; }

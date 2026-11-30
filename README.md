@@ -2,7 +2,7 @@
 
 A speculative design space for imagining new futures of higher education: a research exercise from the Department of Design, IIT Hyderabad. This is version 3 of the study app (cards3). The flow, questions, answer codes and rules come from the research pack in `files/`. The name and landing-page wording come from "Landing page.docx" (27 November 2026). The look follows the version 3 moodboard.
 
-A session takes 25 to 35 minutes, mostly on a phone. The participant names an imagined learning space and shapes it through six topics. They add detail, balance tensions, answer 12 statements about themselves, read an AI-written description of the place, and end with a postcard from 2040 that the app draws from their answers.
+A session takes 25 to 35 minutes, mostly on a phone. The participant names an imagined learning space and shapes it through six topics. They add detail, balance tensions, answer 12 statements about themselves, can ask for an AI-written description of the place, and end with a postcard from 2040 that the app draws from their answers.
 
 ## The look: your learning space takes shape
 
@@ -50,8 +50,8 @@ In design B, a switch at the top of the landing page changes the first picture. 
 ```bash
 npm install
 npm run dev        # http://localhost:5173 , the API runs locally with an in-memory database
-npm run check      # 48 app checks and 15 server checks; no browser, account or key needed
-npm run e2e        # 19 browser tests in headless Chrome (about 8 minutes), including four full journeys with real clicks (both designs, phone and laptop): a whole journey at phone size, the researcher portal and its documents, the four opening pictures, the A/B switch, and the failures that matter
+npm run check      # 51 app checks and 16 server checks; no browser, account or key needed
+npm run e2e        # 21 browser tests in headless Chrome (about 10 minutes; a stand-in plays the AI), including four full journeys with real clicks (both designs, phone and laptop): a whole journey at phone size, the researcher portal and its documents, the four opening pictures, the A/B switch, and the failures that matter
 npm run build      # builds, then writes the landing page into index.html for search engines (scripts/prerender.mjs)
 ```
 
@@ -67,9 +67,9 @@ npm run build      # builds, then writes the landing page into index.html for se
 | `RESEARCHER_PASSWORD` | Researcher sign-in (at least 8 characters). Without it, nobody can sign in. |
 | `RESEARCHER_USER` | Optional. Defaults to `Salil`. |
 | `SESSION_SECRET` | Recommended. A long random string that signs the sign-in cookie. |
-| `ANTHROPIC_API_KEY` | The AI summary on S38. Without it the participant sees their answers as a short list, as the spec says. Set a monthly spend limit for the key in the Anthropic Console as well. |
+| `ANTHROPIC_API_KEY` | The design-fiction story on S38. Without it no story can be written: participants are told the preview is unavailable and keep their summary. Set a monthly spend limit for the key in the Anthropic Console as well. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
-| `AI_DAILY_LIMIT` | Optional. The most AI summaries in a day (default 600), a cap on cost. Also limited to 8 an hour per participant and 60 in 10 minutes per network address. |
+| `AI_DAILY_LIMIT` | Optional. The most AI stories in a day (default 600), a cap on cost. Also limited to 8 an hour per participant and 60 in 10 minutes per network address. |
 | `SITE_URL` | The public address (for example `https://futuresoflearning.com`). Used for the canonical link, sitemap, structured data and the link-preview picture. If it is not set, Vercel's production address is used. |
 
 Tables are created the first time they are needed.
@@ -84,7 +84,7 @@ One idea across every screen, taken from the ending: **a postcard being made on 
 - **Type scale** (top of `src/styles/app.css`), in rem so the reader's own browser text size is respected. Phone / wider screens: question 30 to 42px (long questions 26 to 38px), section heading 21 / 23, lead 19 / 20, text and answers 17 / 18, help 16 / 17, smallest 14 / 15. On the narrowest phones the 5-point scale stacks into full-width rows.
 - **Less to hold in mind:** one progress line (the desktop picture panel no longer repeats it, and phones name only the current stage); no topic tags above questions; Skip shows only while a screen is empty; the footer keeps a live count ("2 of 3 chosen", tokens left, statements answered); after a tap on a first answer the next open statement scrolls into view (never for keyboard answers); the pictures for the next screen load ahead.
 - **Phones:** shorter pictures that scroll away with the page, no hover styles that stick after a tap, instant press feedback, no double-tap delay, safe areas for notches, and a layout for very short screens (sideways, or keyboard open).
-- **Waiting:** a small sunrise (`src/components/Loader.jsx`) while the app starts for someone returning, while a screen's code arrives, while the AI summary is written and while the postcard is drawn. It rises three times and stops.
+- **Waiting:** a small sunrise (`src/components/Loader.jsx`) while the app starts for someone returning, while a screen's code arrives, while the story is written and while the postcard is drawn. It rises three times and stops.
 
 ## Speed and search engines
 
@@ -117,7 +117,7 @@ Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with r
 - **All wording and answer codes** are in `src/content/screens.js`, copied from the spec and storyboards. Screen ids (S01 to S47) are the pack's ids.
 - **Flow and rules** are in `src/flow/`: screen order, topics and the progress line, the picking rules (first tap = main, limits, own option), and the required answers. `required.js` runs in the browser and again on the server.
 - **Saving.** The browser keeps a copy and sends only the parts that changed (`src/state/sync.js`), one request at a time and in order, with retry and back-off. No `keepalive`. A save that fails is kept and tried again; after two failures the participant sees the offline screen (S45). "Start again" always works.
-- **Server** (`api/`): `sessions.js` merges patches and checks required answers on submit; `summary.js` calls the Claude API with prompt P1; `email.js` stores an email in its own table with no session id; `session.js` and `_auth.js` are the researcher sign-in.
+- **Server** (`api/`): `sessions.js` merges patches and checks required answers on submit; `summary.js` calls the Claude API with the research team's story prompt (`_story_prompt.js`); `email.js` stores an email in its own table with no session id; `session.js` and `_auth.js` are the researcher sign-in.
 - **Postcard** (`src/postcard/`): drawn on a canvas from the answers, a port of `files/06_Postcard_system/postcard_compositor_reference.py`. PNG (front and back side by side) or PDF (two pages) downloads are built in the browser.
 - **Researcher portal** (`src/researcher/`): see below.
 
@@ -134,7 +134,7 @@ Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with r
 | Guide, Setup check | What review states and warnings mean, a searchable column guide, and whether the hosting settings are in place. |
 
 - **Participants' answers cannot be edited.** Create, update and delete apply to the team's own records (reviews, events, emails). A whole response can be binned or deleted. A review is stored beside the answers and appears in downloads as `reference`, `review_done`, `review_status`, `review_tags` and `review_note`. "To review" means nobody has decided yet; analysis counts it until someone does.
-- **AI text is never mixed into the participants' words.** The Words page and the "Written answers" document leave the AI-written descriptions out unless asked, and mark them when shown.
+- **AI text is never mixed into the participants' words.** The Words page and the "Written answers" document leave the AI-written stories out unless asked, and mark them when shown. A headline taken from a story's title is treated as AI wording too (`headline_source`).
 - **Word and PDF** (`documents.js`, `docx.js`, `pdfdoc.js`) are built in the browser from one shared list of content. In a PDF, English and other western European text can be searched. Other scripts (Telugu, Hindi, Arabic …) and emoji are drawn correctly by the browser but placed as pictures; Word keeps them as text.
 - **Two participants may use the same name.** Responses are kept apart by a hidden random id. The portal shows a short reference (like `R-4K7QZP`) and says when a name is shared. Participants never see either.
 - **Warnings** (finished in under 8 minutes, or the same answer to all 12 statements) are prompts to read a response. Nothing is excluded automatically.
@@ -144,6 +144,30 @@ Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with r
 ## What the participant's data looks like
 
 One session per participant. The id is internal and never shown (no participant code anywhere). Answers use the codes from the spec (`GOV_Q1`, `PEO_MAIN`, `TOK_P`, `TRD_OPEN_lean`, `IDEA_EEA` …). Paradata per screen: time, visits, skips, changes, taps on Next without a required answer, the order options were shown, the device at each screen change, topic jumps (`topic_jumps`, `topic_jump_list`), returns to an unfinished session (`resume_events`), the devices seen (`devices`), the instrument version (`v3.0`), the prompt version (`P1`) and the event tag from `?e=EVENT-YEAR-CITY`. Emails are kept in a separate table and cannot be linked to answers.
+
+## The story on S38 ("design fiction")
+
+Built to the research team's brief "Review_Design_Fiction" (30 November 2026), the same in both designs.
+
+1. **Summary first:** one short line for each answered question, each with **Edit**, which opens that screen and returns ("Back to my summary"). The twelve statements are not shown.
+2. **An optional offer:** "We can turn your answers into a short story about one possible day. It is fiction, not a prediction." **Create my story** · **Edit my choices** · **Keep the summary only**, and "Include my reflection in the story" (off by default). **Keep the summary only** goes on to the next screen, also while a story is being written (a reply that arrives afterwards is ignored).
+3. **The story:** marked "A story, not a prediction", with **Edit story** · **Try another version** · **Use this on my postcard** (its title becomes the headline, which can be changed), the question "Does this story reflect your choices?" (**Yes** · **Edit** · **Remove details**, which rewrites it without added details), the AI's own lists of choices shown and of details added or missing, **Remove the story**, and the summary below.
+4. **If the AI cannot be reached**, no story is made up: the page says the preview is not available and keeps the summary.
+
+- **The prompt** is copied word for word into `api/_story_prompt.js` (a check compares its fingerprint). Only its three blanks are filled: 300 words, the tone "Hopeful, thoughtful, slightly dramatic", and the answers as structured data with screen numbers. Answers are sent as data, never as instructions, without the session id. The model is told the place's name.
+- **Nothing is written until the participant asks** (before, it was written during the statements). Their answers are never changed by it.
+- **Data:** `AI_status` (`done`, `failed`, `pending`, `cancelled`), `AI_title`, `AI_text`, `AI_edit_text`, `AI_choices_shown`, `AI_needs_review`, `story_choice` (`story`, `removed`, `summary only`), `story_include_reflection`, `story_versions`, `story_reflects_choices`, `story_details_removed`, `headline_source`; `AI_prompt_version` is `F1`.
+
+**For Sal to confirm:**
+- "University of Elsewhere" in the brief is read as the participant's own name for their place, so the heading is "[Name], imagined in a day".
+- Length: 300 words (the prompt allows 150 or 300). No tone or length choice is shown to participants.
+- Not quoting private words unless "Include my reflection" is ticked is an **instruction to the AI**; the app does not check the story for quotes. The answers, including typed words, are sent to the AI either way.
+- A story the participant removes is not shown or used, but **is still kept in the research data**, marked `removed`. Say if it should be erased.
+- "Remove details" is a rewrite by the AI, so check some results.
+- If the postcard headline is skipped, it is now the kept story's title, or else "[Name] is alive" (before: the first sentence of the description).
+- The consent screen still says "An AI tool will turn your choices into a short description" (approved wording, unchanged), while the story is now optional. "About this study" says it is on request. Check both with the ethics approval.
+
+**Not yet done from the same document** (changes to earlier screens, some of which change the recorded data): S07 wording and follow-up question; S08 to "select all that apply"; S12 new role options; S13 new question and own-option wording; S14 remove one part (the picture shows the steps) and place it after S15; S15 new help and own-option wording; S27 new question, help and an added option.
 
 ## Spark prompts
 
@@ -157,8 +181,8 @@ Sparks are on S04, S14 parts 1, 2 and 4, S29, S32, S35 (first turning point) and
 - **Saving** writes only if the stored copy is still the one the change was merged onto; otherwise it merges again, so saves arriving together do not erase each other.
 - **Emails** are stored with a random id and nothing else, and are exported alphabetically. Honest limit: someone with direct access to the database or to the host's request logs could still try to match them by timing, and the session records that an email was left (`email_left`, from the spec). If the promise needs to be stronger, collect emails in a separate form outside this app. If an earlier deployment created `ib_emails` (it had times), export anything needed and delete that table.
 - **Network addresses** are counted as keyed fingerprints and never stored. The host (Vercel) keeps its own request logs.
-- **Limits per 10 minutes:** 600 saves a session, 500 new sessions and 60,000 saves an address (a conference room shares one), 200 emails an address, 300 summaries an address. AI summaries also: 8 an hour a session, `AI_DAILY_LIMIT` a day.
-- **AI summary:** Anthropic's library, model `ANTHROPIC_MODEL`. Current models think before writing, so the token limit is 16,000 (effort "medium"); the length comes from the prompt. A cut-off, refused or failed reply is never shown: the participant sees their choices. If the model declines, the API may hand the request to another Claude model; the model that wrote each summary is stored (`AI_model`). **Not yet run against the real API.**
+- **Limits per 10 minutes:** 600 saves a session, 500 new sessions and 60,000 saves an address (a conference room shares one), 200 emails an address, 300 summaries an address. AI stories also: 8 an hour a session, `AI_DAILY_LIMIT` a day.
+- **AI story:** Anthropic's library, model `ANTHROPIC_MODEL`. Current models think before writing, so the token limit is 16,000 (effort "medium"). A reply is shown only if it finished and has a title and a story in the asked-for form. If the model declines, the API may hand the request to another Claude model; the model that wrote each story is stored (`AI_model`). **Not yet run against the real API:** after adding the key, use Setup check > "Also test the AI story".
 
 ## Going live: the backend
 
@@ -168,7 +192,7 @@ The server runs in **Singapore** (`sin1` in `vercel.json`). Neon has no region i
 2. Create the database: Vercel project > Storage > Create Database > Neon, region **Singapore (ap-southeast-1)**. It adds `DATABASE_URL` to the project by itself.
 3. In the project's Settings > Environment Variables add `RESEARCHER_PASSWORD` (16 characters or more), `SESSION_SECRET` (32 or more, random), `ANTHROPIC_API_KEY`, and later `SITE_URL`. To make a random value without showing it on screen: `openssl rand -base64 36 | pbcopy` (it goes to the clipboard). Set a monthly spend limit for the key in the Anthropic Console. Never put any of these in the repository or in a chat.
 4. Redeploy, sign in at `/researcher`, then open `/api/health` and then `/api/health?ai=1`. Every line should say `ok`.
-5. Finish one journey on a phone; the ending should say the answers reached the research team. In the portal that response shows `AI_status` `done` and a model name. Mark it as a test, or delete it.
+5. Finish one journey on a phone; the ending should say the answers reached the research team. Ask for the story on S38. In the portal that response shows `AI_status` `done` and a model name. Mark it as a test, or delete it.
 6. Turn on the database's point-in-time restore or backups, and agree how long the data is kept.
 
 ### Before real participants: the database plan
@@ -187,7 +211,7 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 - **The ending** says whether the answers have reached the research team. If not, it asks the participant to keep the page open, offers "Try again now", and the browser warns before closing. It also offers "Start a new one", for shared devices.
 - **A screen that cannot load** shows a recovery screen with Reload; answers stay on the device.
 - **Researcher sign-in:** a link in the landing page footer. 10 tries in 10 minutes per address and 200 over all addresses (someone abusing this could keep the researcher out for 10 minutes). Use a long password and set `SESSION_SECRET`. The sign-in page fills in nothing, and the made-up-data link shows only while developing (`/researcher?sample=1` still works if typed).
-- **The AI summary** answers only requests from this site, within the limits above. This stops casual misuse, not a determined script, which can imitate a browser; the daily limit caps what that could cost.
+- **The AI story** is requested only from this site, within the limits above. This stops casual misuse, not a determined script, which can imitate a browser; the daily limit caps what that could cost.
 
 ## Where this differs from the locked spec (v3), for Sal to approve
 
@@ -204,7 +228,7 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 11. **S02:** the line "Shown after you agree." was a design note and is removed. **S36:** "Almost there." is the heading and the rest of the sentence is in text size.
 12. **S14:** the footer button reads "Next part" and opens parts 2 to 4 in turn; panels no longer close by themselves. This can change which parts people fill in.
 13. **Requirements** show quietly above Next before it is pressed. **Topics** says "Done", "Skipped" or "Not opened". **Option pictures** are larger (64px) with a little more contrast and colour, the same for every option.
-14. **Ending:** a line saying whether the answers arrived, and "Start a new one". **S38 without the AI:** the choices as labelled entries, with "Try writing the description again".
+14. **Ending:** a line saying whether the answers arrived, and "Start a new one". **S38** is replaced: see "The story on S38".
 15. **About this study** names the AI tool (Claude, made by Anthropic). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".
 16. **Email table:** spec S42 says "email, time". The time is not stored, so an address cannot easily be matched to a session (see The server).
 17. **Researcher portal:** neither the spec nor the web storyboard describes one (the mobile storyboard was not checked). Its review states, warnings and events are new, so please confirm how exclusions will be reported in the methods.
@@ -219,7 +243,7 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 2. **About this study** still needs the ethics approval number and a contact email: fill in `ethics` and `contact` in `src/content/landing.js` and they appear.
 3. **Team list:** the third entry is "Mr. Musunuri Naga Sai Sri Surya Prakash, Research Assistant" (given on 30 November 2026, in place of "Mr. Soorya" in the document).
 4. **Spark prompts: questions for Sal.** (a) The black "question:" lines in three documents differ from the screens: S04 ("What do you want to experience ... that you cannot find anywhere else?"), S14 part 1 ("What do people explore, practise or create?") and part 4 ("What can people make, understand or change?"). The screens keep the storyboard wording, because only the numbered sentences are to be taken. (b) The red designer notes were ignored, as asked. If any of these are meant for the app, say so: a 50-character limit on turning points; the part 4 starter chips above the box, with every tap recorded; recording reorders as `MOM_STEP_reorders`; `HEADLINE_source` (the existing `HEADLINE_fallback` already says whether the summary supplied it); showing the current year where a prompt says 2026 (the same until January 2027). (c) The documents hold 144 numbered prompts; the red notes give higher counts for seven of them. Please confirm the lists are final before data collection, as adding or removing a prompt renumbers the ones after it.
-5. **Prompt P1** mentions the 2040 headline, but the headline is written after the summary.
+5. **Prompt P1** (spec section 11) is replaced by the research team's design-fiction prompt.
 6. **S33 "Say more"** is in the storyboard but has no data field in the spec. It is saved as `TRD_note`.
 7. **S05 wording** says "walk into", which assumes a building. It is left as in the storyboard.
 8. **S27:** "After a set length of time" and "There is no finish line" replace each other (spec 14 reports contradictions without naming them).

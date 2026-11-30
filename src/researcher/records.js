@@ -122,7 +122,8 @@ export function readable(session) {
     add(id, "How much do you agree?", given.map(({ st, i }) => `${i + 1}. ${st.text}  →  ${SCALE[a[id][st.code] - 1]}`));
   }
   const ai = session.ai;
-  add("S38", ai?.edited ? "Description (edited by the participant)" : "Description written for them", ai?.status === "done" ? ai.editText || ai.text : "");
+  const aside = ai?.use === "removed" ? ", removed by the participant" : "";
+  add("S38", `${ai?.edited ? "Story (written by AI, edited by the participant)" : "Story written by AI"}${aside}`, ai?.status === "done" ? [ai.title, ai.editText || ai.text].filter(Boolean).join("\n\n") : "");
   add("S39", "Looking back: interesting or enjoyable", a.S39?.pos);
   add("S39", "Looking back: difficult or clashing", a.S39?.diff);
   add("S40", a.S40?.fallback ? "2040 headline (taken from the description)" : "2040 headline", a.S40?.headlineUsed || a.S40?.headline);

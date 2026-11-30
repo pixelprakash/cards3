@@ -1,7 +1,7 @@
 // Numbers for the dashboard, computed from the stored sessions. Plain functions.
 import { ASSESSMENT, BEGINS, CHOICE, JARS, ORDER, PRACTICES, STATEMENTS, TENSIONS } from "../content/screens.js";
 import { idx } from "../flow/flow.js";
-import { wide } from "./data.js";
+import { headlineSource, wide } from "./data.js";
 import { designOf } from "./records.js";
 
 const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
@@ -119,10 +119,15 @@ export function words(list) {
   const out = []; const add = (s, field, text, more = {}) => { const t = String(text ?? "").trim(); if (t) out.push({ id: s.id, event: s.event || "", name: s.name?.final || s.name?.first || "", field, label: wordLabel(field), ai: false, text: t, ...more }); };
   for (const s of list) {
     const w = wide(s);
-    for (const f of ["opening_text", "GOV_Q2_text", "MOM_WHAT_1", "MOM_WHAT_2", "MOM_WHAT_3", "MOM_STEP_1", "MOM_STEP_2", "MOM_STEP_3", "MOM_STEP_4", "MOM_STEP_5", "MOM_OUTCOME", "MORE_text", "ONE_text", "TRD_note", "TRD_OWN_pair", "TP_1", "TP_2", "TP_3", "REF_POS", "REF_DIFF", "HEADLINE_text", "PRA_OWN"]) add(s, f, w[f]);
+    for (const f of ["opening_text", "GOV_Q2_text", "MOM_WHAT_1", "MOM_WHAT_2", "MOM_WHAT_3", "MOM_STEP_1", "MOM_STEP_2", "MOM_STEP_3", "MOM_STEP_4", "MOM_STEP_5", "MOM_OUTCOME", "MORE_text", "ONE_text", "TRD_note", "TRD_OWN_pair", "TP_1", "TP_2", "TP_3", "REF_POS", "REF_DIFF", "HEADLINE_text", "PRA_OWN"]) {
+      // a headline taken from the AI's story title is the AI's wording, even though it sits in the headline box
+      if (f === "HEADLINE_text" && /^story title/.test(headlineSource(s))) add(s, f, w[f], { ai: true, label: headlineSource(s) === "story title" ? "2040 headline: the AI story's title" : "2040 headline: began as the AI story's title, then changed" });
+      else add(s, f, w[f]);
+    }
     for (const [id, cfg] of Object.entries(CHOICE)) if (s.a?.[id]?.sel?.includes("OWN")) add(s, `${id} own`, s.a[id].own);
     const edited = Boolean(s.ai?.editText?.trim());
-    add(s, "AI summary", edited ? s.ai.editText : s.ai?.text, { ai: true, label: edited ? "AI description, edited by the participant" : "AI description, as written by the AI" });
+    const story = [s.ai?.title, edited ? s.ai.editText : s.ai?.text].filter(Boolean).join(": ");
+    add(s, "AI summary", s.ai?.text ? story : "", { ai: true, label: edited ? "AI story, edited by the participant" : "AI story, as written by the AI" });
   }
   return out;
 }

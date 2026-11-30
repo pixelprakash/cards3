@@ -4,16 +4,13 @@ import { useSession } from "../state/SessionContext.jsx";
 import { useReducedMotion } from "../components/ui.jsx";
 import { SCALE, STATEMENTS } from "../content/screens.js";
 import { fill } from "../state/model.js";
-import { useSummary } from "../summary/useSummary.js";
 
 // S36 and S37: six statements on each screen, all required. Fixed wording and order (do not change, do not shuffle).
 export default function Statements({ id }) {
   const { session, setA, track } = useSession();
-  const run = useSummary();
   const first = id === "S36";
   const items = STATEMENTS.filter((_, i) => (first ? i < 6 : i >= 6));
   const a = session.a[id] || {};
-  useEffect(() => { if (first) run(); }, [first, run]);
   const reduce = useReducedMotion();
   const done = items.filter((it) => a[it.code]).length;
   // After a tap or click on a first answer, the next open statement comes into view, so there is nothing to hunt for.

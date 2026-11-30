@@ -79,7 +79,7 @@ export function wordsDoc(items, { scope = "", withAi = false } = {}) {
   const groups = new Map();
   for (const w of items) { if (!groups.has(w.label)) groups.set(w.label, []); groups.get(w.label).push(w); }
   const blocks = [title("Written answers"), sub(`Futures of Learning · made ${today()}`), p(`${plural(items.length, "answer")}, grouped by question${scope ? `. ${scope}` : ""}. Each ends with the response's reference and the name of their place.`),
-    p(withAi ? "Passages marked AI were written by the AI, or edited by the participant from what the AI wrote. They are not the participant's own words." : "AI-written descriptions are left out.", true), p(CARE, true)];
+    p(withAi ? "Passages marked AI were written by the AI, or edited by the participant from what the AI wrote. They are not the participant's own words." : "AI-written stories are left out.", true), p(CARE, true)];
   for (const [name, list] of groups) blocks.push(h2(name), p(plural(list.length, "answer"), true), bullets(list.map((w) => `${w.ai ? "[AI] " : ""}${w.text}  (${w.ref}${w.name ? `, ${w.name}` : ""})`)));
   return { title: "Written answers", blocks };
 }
@@ -131,7 +131,7 @@ export function reportDoc(sessions, { counts, unreviewed = 0 } = {}) {
     table(["#", "Statement", "n", "Mean", "SD", "1", "2", "3", "4", "5"], st.rows.map((r, i) => [i + 1, r.text, r.n, two(r.mean), two(r.sd), ...r.dist]), [0.045, 0.485, 0.055, 0.07, 0.07, 0.055, 0.055, 0.055, 0.055, 0.055]));
 
   const pa = M.paradata(sessions);
-  blocks.push(h2("How the exercise ran"), p(`Save failures: ${pa.saveFail} (${plural(pa.withFail, "participant")}). AI descriptions written: ${pa.aiDone}; failed: ${pa.aiFailed}; edited by the participant: ${pa.aiEdited}.`),
+  blocks.push(h2("How the exercise ran"), p(`Save failures: ${pa.saveFail} (${plural(pa.withFail, "participant")}). AI stories written: ${pa.aiDone}; failed: ${pa.aiFailed}; edited by the participant: ${pa.aiEdited}.`),
     table(["Screen", "Seen", "Median seconds", "Skips", "Validation taps", "Changes", "Went back"], pa.rows.filter((r) => r.seen).map((r) => [`${r.id} ${SCREEN_NAMES[r.id] || ""}`, r.seen, r.medianSec, r.skips, r.vtaps, r.changes, r.revisits]), [0.32, 0.09, 0.13, 0.1, 0.14, 0.11, 0.11]));
   blocks.push(p(CARE, true));
   return { title: "Summary report", blocks };

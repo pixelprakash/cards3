@@ -20,7 +20,7 @@ export const STUDY = {
   neutral: "This exercise is one instrument within a doctoral work.",
   full: "This exercise is one instrument within a doctoral work on Emergent Learning Communities and the Alternative Futures of Higher Education. The full work involves a multiple-case study of emergent learning communities in India, the development of the IDEA scale (Individual Disposition toward Educational Alternatives), tested with more than 1,000 respondents across two rounds, and a speculative design space, of which this exercise is part.",
   department: "Department of Design, IIT Hyderabad",
-  ai: "An AI tool (Claude, made by Anthropic) turns your choices into a short description of your learning space. Your answers will be used only for this study.",
+  ai: "If you ask for it, an AI tool (Claude, made by Anthropic) turns your choices into a short story about your learning space. The story is fiction. Your answers will be used only for this study.",
   ethics: "",    // the ethics approval number, from the research team: it appears in "About this study" once filled in
   contact: "",   // a contact email address for participants: the same
   team: [

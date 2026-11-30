@@ -39,7 +39,7 @@ export function makeSamples(n = 60) {
       submittedAt: done ? new Date(t0 + (20 + r() * 18) * 60000).toISOString() : null, furthest,
       device: { kind: pick(["phone", "phone", "desktop", "tablet"]), width: 390, height: 800 }, devices: [], consent: { ok: true, time: new Date(t0).toISOString() }, role: pick(["STU", "FAC", "ADM", "POL", "OTH"]),
       name: { first: name, final: name, changed: false, example: false }, a, para: { screens: Object.fromEntries(ORDER.slice(0, reach + 1).map((sid) => [sid, { ms: Math.round(4000 + r() * 40000), visits: 1, skips: r() < 0.1 ? 1 : 0, changes: Math.floor(r() * 5), vtaps: r() < 0.1 ? 1 : 0 }])), saveFail: r() < 0.05 ? 1 : 0, resumes: 0 },
-      ai: done ? { status: "done", text: `${name} grew from a river town. Anyone can walk in. People learn by doing.`, editText: "", edited: r() < 0.2, model: "sample", promptVersion: "P1" } : null,
+      ai: done ? { status: "done", use: "story", title: `One afternoon at ${name}`, text: `By late afternoon, the learners at ${name} had covered a wall with their map. Anyone could walk in. They argued gently about what to look at next.`, choices: ["open access", "learning by doing"], review: ["The wall map is an added scene detail."], editText: "", edited: r() < 0.2, check: pick(["yes", "yes", "edit", ""]), versions: 1, includeReflection: false, model: "sample", promptVersion: "F1" } : null,
       postcard: done ? { place: "PUBLIC", people: "PRAC", gov: "ELECT", jar: "E", seed: 7 } : null, end: { download: done ? pick(["png", "pdf", ""]) : "", invite: done && r() < 0.3 ? 1 : 0, emailLeft: done && r() < 0.4 ? 1 : 0 },
     });
   }

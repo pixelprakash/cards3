@@ -4,13 +4,14 @@ import { useSession } from "../state/SessionContext.jsx";
 import { POSTCARD } from "../content/screens.js";
 import { fill, displayName } from "../state/model.js";
 import { FrontCanvas, usePostcard } from "../postcard/PostcardView.jsx";
-import { summaryText } from "../summary/text.js";
+import { keptStory, storyTitle } from "../summary/text.js";
 import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
 
-// A line from the summary, used if the participant skips the headline (spec 12.2)
+// Used if the participant skips the headline (spec 12.2): the title of the story they kept, or else the name of their
+// place. A story's first sentence makes a poor headline, and a story they removed is not used.
 export function fallbackHeadline(s) {
-  const t = summaryText(s).replace(/\s+/g, " ").trim();
-  if (t) { const first = t.match(/[^.!?]+[.!?]/)?.[0]?.trim() || t; return first.length > POSTCARD.max ? first.slice(0, POSTCARD.max - 1).trimEnd() + "…" : first; }
+  const t = keptStory(s) ? storyTitle(s).replace(/\s+/g, " ").trim() : "";
+  if (t) return t.length > POSTCARD.max ? t.slice(0, POSTCARD.max - 1).trimEnd() + "…" : t;
   return `${displayName(s)} is alive`;
 }
 
@@ -32,6 +33,7 @@ export default function PostcardScreen() {
     <Frame id="S40" noBand skippable={false} primary="Bring it to life" onNext={done}>
       <h1 id="q" className="q" tabIndex={-1}>A postcard from 2040</h1>
       <p className="hint">{fill(POSTCARD.hint, session)}</p>
+      {a.headlineFrom === "story" && a.headline && <p className="muted small">This headline is your story’s title. Change it if you like.</p>}
       <label className="h2" htmlFor="hl">{POSTCARD.label}</label>
       <SparkCard spark={spark} />
       <div className="area has-spark">

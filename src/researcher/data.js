@@ -11,6 +11,15 @@ const sec = (ms) => Math.round((Number(ms) || 0) / 100) / 10;
 const clip = (s, n) => String(s ?? "").slice(0, n);
 const ASM = Object.fromEntries(ASSESSMENT.rows.map((r) => [r.id, r]));
 
+// Where the postcard's headline came from. A headline that is the AI's story title must not be read as the participant's words.
+export function headlineSource(s) {
+  const h = s.a?.S40; if (!h) return "";
+  const title = String(s.ai?.title || "").slice(0, 90);
+  if (h.fallback) return s.ai?.use === "story" && s.ai?.status === "done" ? "skipped: story title" : "skipped: name of the place";
+  if (h.headlineFrom === "story" && h.headline) return h.headline.trim() === title.trim() ? "story title" : "story title, changed";
+  return h.headline ? "participant" : "";
+}
+
 // ---- one wide row ----
 export const sparksSeen = (s) => {
   const a = s.a || {};
@@ -67,9 +76,13 @@ export function wide(s) {
     r[`IDEA_${sc}`] = v.length === 6 ? Math.round((v.reduce((x, y) => x + y, 0) / 6) * 100) / 100 : "";
   }
   const ai = s.ai || {};
-  r.AI_status = ai.status || ""; r.AI_text = ai.text || ""; r.AI_edit_text = ai.editText || ""; r.AI_edited = ai.edited ? 1 : 0; r.AI_model = ai.model || ""; r.AI_prompt_version = ai.promptVersion || "";
+  r.AI_status = ai.status || ""; r.AI_title = ai.title || ""; r.AI_text = ai.text || ""; r.AI_edit_text = ai.editText || ""; r.AI_edited = ai.edited ? 1 : 0; r.AI_model = ai.model || ""; r.AI_prompt_version = ai.promptVersion || "";
+  r.AI_choices_shown = (ai.choices || []).join("; "); r.AI_needs_review = (ai.review || []).join("; ");
+  r.story_choice = ai.use || ""; r.story_include_reflection = ai.status === "done" ? (ai.includeReflection ? 1 : 0) : ""; r.story_versions = ai.versions || 0;
+  r.story_reflects_choices = ai.check || ""; r.story_details_removed = ai.removedDetails ? 1 : 0;
   r.REF_POS = a.S39?.pos || ""; r.REF_DIFF = a.S39?.diff || "";
   r.HEADLINE_text = a.S40?.headline || ""; r.HEADLINE_used = a.S40?.headlineUsed || ""; r.HEADLINE_fallback = a.S40?.fallback ? 1 : 0;
+  r.headline_source = headlineSource(s);
   // which spark prompts were seen, by their numbers in the documents, in the order shown; the set says which version of the documents
   for (const [key, list] of sparksSeen(s)) r[`${key}_sparks_seen`] = list.join("; ");
   r.spark_set = sparksSeen(s).some(([, l]) => l.length) ? SPARK_SET : "";

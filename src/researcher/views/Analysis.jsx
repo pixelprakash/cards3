@@ -135,7 +135,7 @@ export function Words({ list, open }) {
         <label className="wide-pick">Question<select value={chosen} onChange={(e) => setF(e.target.value)}><option value="">All questions</option>{labels.map((x) => <option key={x}>{x}</option>)}</select></label>
         <label className="grow">Search the words<input type="search" value={qq} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
-      <label className="switch"><input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />Also show the AI-written descriptions (not the participant’s own words)</label>
+      <label className="switch"><input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />Also show the AI-written stories (not the participant’s own words)</label>
       <div className="count-line">
         <p role="status">{rows.length} written {rows.length === 1 ? "answer" : "answers"}</p>
         <span className="report-get"><span className="muted small">Download these</span><DocButtons what="these written answers" disabled={!rows.length} make={() => ({ doc: wordsDoc([...rows].sort((a, b) => labels.indexOf(a.label) - labels.indexOf(b.label)), { scope, withAi: ai }), name: "written-answers" })} /></span>
@@ -155,7 +155,7 @@ export function Paradata({ list }) {
   const p = useMemo(() => M.paradata(list), [list]);
   return (
     <>
-      <div className="stats"><Stat k="Save failures" v={p.saveFail} sub={`${p.withFail} participants`} /><Stat k="AI summaries written" v={p.aiDone} /><Stat k="AI failed" v={p.aiFailed} sub="answers were shown as a list" /><Stat k="AI text edited" v={p.aiEdited} /></div>
+      <div className="stats"><Stat k="Save failures" v={p.saveFail} sub={`${p.withFail} participants`} /><Stat k="Stories written" v={p.aiDone} sub="asked for by the participant" /><Stat k="Story not available" v={p.aiFailed} sub="they kept their summary" /><Stat k="Stories edited" v={p.aiEdited} /></div>
       <Card title="Each screen" sub="Median seconds, skips, taps on Next without a required answer (validation taps) and changes, summed over everyone.">
         <Wide label="Each screen"><table className="tbl"><thead><tr><th scope="col">Screen</th><th scope="col">Seen</th><th scope="col">Median s</th><th scope="col">Skips</th><th scope="col">Validation taps</th><th scope="col">Changes</th><th scope="col">Went back</th></tr></thead>
           <tbody>{p.rows.filter((r) => r.seen).map((r) => <tr key={r.id}><th scope="row">{r.id} {SCREEN_NAMES[r.id] || ""}</th><td>{r.seen}</td><td>{r.medianSec}</td><td>{r.skips}</td><td>{r.vtaps}</td><td>{r.changes}</td><td>{r.revisits}</td></tr>)}</tbody></table></Wide>
