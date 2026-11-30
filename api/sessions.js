@@ -5,12 +5,14 @@
 // Without a database the function answers 503 and each browser keeps its own copy.
 import { currentUser } from "./_auth.js";
 import { sanitisePatch, merge } from "./_record.js";
-import { deleteSession, getSession, hasDb, hit, listSessions, putSession, validCursor } from "./_db.js";
+import { deleteSession, getSession, hasDb, listSessions, putSession, validCursor } from "./_db.js";
+import { count, ipOf } from "./_limit.js";
 
 const MAX_BODY = 600_000;
-const POSTS_PER_10_MIN = 900;   // per IP: a whole class behind one school network address stays well under this
+// Limits for each 10 minutes. A room of participants on one Wi-Fi shares one address, so what is held tight is each
+// session, and how many NEW sessions an address may start; the ceiling on all its saves is only against a flood.
+export const LIMITS = { savesPerSession: 600, newSessionsPerAddress: 500, savesPerAddress: 60_000 };
 const json = (res, status, body) => { res.setHeader("cache-control", "no-store"); res.status(status).json(body); };
-const ip = (req) => String(req.headers["x-forwarded-for"] || "local").split(",")[0].trim().slice(0, 64);
 const parse = (b) => { if (typeof b === "string") { try { return JSON.parse(b); } catch { return null; } } return b ?? null; };
 
 export default async function handler(req, res) {
@@ -21,17 +23,21 @@ export default async function handler(req, res) {
       let sent; try { sent = req.body; } catch { return json(res, 400, { error: "Not valid JSON." }); }
       const raw = typeof sent === "string" ? sent : JSON.stringify(sent ?? {});
       if (raw.length > MAX_BODY) return json(res, 413, { error: "Too large." });
-      if ((await hit(`post:${ip(req)}`)) > POSTS_PER_10_MIN) return json(res, 429, { error: "Too many requests for now." });
       const patch = sanitisePatch(parse(sent));
       if (!patch) return json(res, 400, { error: "Not a valid save." });
-      const cur = await getSession(patch.id);
-      if (cur && patch.rev <= cur.rev) return json(res, 200, { ok: true, duplicate: true, rev: cur.rev });   // not newer: not applied
-      const out = merge(cur?.data, patch);
-      if (out.tooBig) return json(res, 413, { error: "Too large." });
-      if (!(await putSession(patch.id, patch.rev, out.data))) {   // a newer save landed in between
-        return json(res, 200, { ok: true, duplicate: true, rev: (await getSession(patch.id))?.rev ?? patch.rev });
+      const tooMany = () => json(res, 429, { error: "Too many requests for now." });
+      if ((await count(`post:${ipOf(req)}`)) > LIMITS.savesPerAddress || (await count(`post-s:${patch.id}`)) > LIMITS.savesPerSession) return tooMany();
+      let counted = false;
+      // read, merge, write; if another save for this session landed in between, do it again on top of that one
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const cur = await getSession(patch.id);
+        if (cur && patch.rev <= cur.rev) return json(res, 200, { ok: true, duplicate: true, rev: cur.rev });   // not newer: not applied
+        if (!cur && !counted) { counted = true; if ((await count(`new:${ipOf(req)}`)) > LIMITS.newSessionsPerAddress) return tooMany(); }
+        const out = merge(cur?.data, patch);
+        if (out.tooBig) return json(res, 413, { error: "Too large." });
+        if (await putSession(patch.id, patch.rev, out.data, cur?.rev ?? -1)) return json(res, 200, { ok: true, complete: out.complete, missing: out.missing });
       }
-      return json(res, 200, { ok: true, complete: out.complete, missing: out.missing });
+      return json(res, 503, { error: "Busy. Please try again." });   // the browser keeps its copy and retries
     }
     if (req.method === "GET") {
       const after = new URL(req.url || "/", "http://x").searchParams.get("after") || "";

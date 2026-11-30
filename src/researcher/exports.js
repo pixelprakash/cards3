@@ -19,7 +19,7 @@ export const csvBlob = (text) => new Blob([text], { type: "text/csv;charset=utf-
 export const downloadWide = (sessions) => { const t = table(sessions); save(csvBlob(toCsv(t.cols, t.rows)), `participants-wide-${day()}.csv`); };
 export const downloadLong = (sessions) => save(csvBlob(toCsv(["session_id", "event", "field", "label", "value"], long(sessions).map((r) => ({ ...r, label: labelOf(r.field) })))), `answers-long-${day()}.csv`);
 export const downloadJson = (sessions) => save(new Blob([JSON.stringify(sessions, null, 2)], { type: "application/json" }), `sessions-${day()}.json`);
-export const downloadEmails = (emails) => save(csvBlob(toCsv(["email", "at"], emails)), `emails-kept-apart-${day()}.csv`);
+export const downloadEmails = (emails) => save(csvBlob(toCsv(["email"], emails)), `emails-kept-apart-${day()}.csv`);
 export async function downloadXlsx(sessions) {
   const { buildXlsx } = await import("./xlsx.js");
   const t = table(sessions), o = overview(sessions);

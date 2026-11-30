@@ -23,7 +23,7 @@ export function useSummary() {
     started.add(`${s.id}:${fh}`);
     update((p) => ({ ...p, ai: { ...(p.ai || {}), status: "pending", factsHash: fh, at: new Date().toISOString() } }));
     try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 45000);
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 58000);   // longer than the server waits
       const res = await fetch("/api/summary", { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
         body: JSON.stringify({ name: displayName(s), facts: f, id: s.id }) });
       clearTimeout(t);

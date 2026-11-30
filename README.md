@@ -17,7 +17,7 @@ A session takes 25 to 35 minutes, mostly on a phone. The participant names an im
 ```bash
 npm install
 npm run dev        # http://localhost:5173 , the API runs locally with an in-memory database
-npm run check      # 40 checks that need no browser (39 without the spark documents)
+npm run check      # 40 app checks (39 without the spark documents) and 8 server checks; no browser, account or key needed
 npm run e2e        # 10 browser tests in headless Chrome: a whole journey at phone size, and the failures that matter
 npm run build      # builds, then writes the landing page into index.html for search engines (scripts/prerender.mjs)
 ```
@@ -34,7 +34,7 @@ npm run build      # builds, then writes the landing page into index.html for se
 | `RESEARCHER_PASSWORD` | Researcher sign-in (at least 8 characters). Without it, nobody can sign in. |
 | `RESEARCHER_USER` | Optional. Defaults to `Salil`. |
 | `SESSION_SECRET` | Recommended. A long random string that signs the sign-in cookie. |
-| `ANTHROPIC_API_KEY` | The AI summary on S38. Without it the participant sees their answers as a short list, as the spec says. |
+| `ANTHROPIC_API_KEY` | The AI summary on S38. Without it the participant sees their answers as a short list, as the spec says. Set a monthly spend limit for the key in the Anthropic Console as well. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
 | `AI_DAILY_LIMIT` | Optional. The most AI summaries in a day (default 600), a cap on cost. Also limited to 8 an hour per participant and 60 in 10 minutes per network address. |
 | `SITE_URL` | The public address (for example `https://futuresoflearning.com`). Used for the canonical link, sitemap, structured data and the link-preview picture. If it is not set, Vercel's production address is used. |
@@ -97,6 +97,26 @@ One session per participant. The id is internal and never shown (no participant 
 The prompts come from the research team's documents in `src/Prompts`. **Those documents are not in the repository** (they hold unpublished analysis notes). `src/content/sparks.js` is generated from them with `python3 -I scripts/make-sparks.py .`; `npm run check` always checks the list against its verified fingerprint, and also compares it with the documents word for word on a copy that has them. As the research team asked (29 Nov 2026), **only the sentences numbered 1 to n are used, and that number is the code recorded when a participant sees one**; the red notes and the group headings are ignored.
 
 Sparks are on S04, S14 parts 1, 2 and 4, S29, S32, S35 (first turning point) and S40. One prompt for each tap, in a random order fixed for each participant, none repeated until all are seen; `<Name>` becomes the working name. Exports add `S04_sparks_seen`, `S14P1_sparks_seen`, `S14P2_sparks_seen`, `S14P4_sparks_seen`, `S29_sparks_seen`, `S32_sparks_seen`, `S35_sparks_seen` and `S40_sparks_seen` (numbers in the order shown) and `spark_set`, and the Excel file has a "Spark prompts" sheet to read the numbers against.
+
+## The server
+
+- **Functions** (`api/`): `sessions`, `session` (researcher sign-in), `summary`, `email`, `emails`, `health` (setup check, signed in). Postgres tables are created on first use: `ib_sessions`, `ib_contacts`, `ib_limits`.
+- **Saving** writes only if the stored copy is still the one the change was merged onto; otherwise it merges again, so saves arriving together do not erase each other.
+- **Emails** are stored with a random id and nothing else, and are exported alphabetically. Honest limit: someone with direct access to the database or to the host's request logs could still try to match them by timing, and the session records that an email was left (`email_left`, from the spec). If the promise needs to be stronger, collect emails in a separate form outside this app. If an earlier deployment created `ib_emails` (it had times), export anything needed and delete that table.
+- **Network addresses** are counted as keyed fingerprints and never stored. The host (Vercel) keeps its own request logs.
+- **Limits per 10 minutes:** 600 saves a session, 500 new sessions and 60,000 saves an address (a conference room shares one), 200 emails an address, 300 summaries an address. AI summaries also: 8 an hour a session, `AI_DAILY_LIMIT` a day.
+- **AI summary:** Anthropic's library, model `ANTHROPIC_MODEL`. Current models think before writing, so the token limit is 16,000 (effort "medium"); the length comes from the prompt. A cut-off, refused or failed reply is never shown: the participant sees their choices. If the model declines, the API may hand the request to another Claude model; the model that wrote each summary is stored (`AI_model`). **Not yet run against the real API.**
+
+## Going live: the backend
+
+The server runs in **Singapore** (`sin1` in `vercel.json`). Neon has no region in India (checked 30 November 2026), and Singapore is its nearest. Create the database there: a Neon project's region cannot be changed later. The data is then held outside India, so check that the ethics approval allows this.
+
+1. In Vercel, import the GitHub repository (skip if the project exists). Framework preset: Vite. Production branch: `main`.
+2. Create the database: Vercel project > Storage > Create Database > Neon, region **Singapore (ap-southeast-1)**. It adds `DATABASE_URL` to the project by itself.
+3. In the project's Settings > Environment Variables add `RESEARCHER_PASSWORD` (16 characters or more), `SESSION_SECRET` (32 or more, random), `ANTHROPIC_API_KEY`, and later `SITE_URL`. To make a random value without showing it on screen: `openssl rand -base64 36 | pbcopy` (it goes to the clipboard). Set a monthly spend limit for the key in the Anthropic Console. Never put any of these in the repository or in a chat.
+4. Redeploy, sign in at `/researcher`, then open `/api/health` and then `/api/health?ai=1`. Every line should say `ok`.
+5. Finish one journey on a phone; the ending should say the answers reached the research team. In the dashboard that session shows `AI_status` `done` and a model name. Delete the test session.
+6. Turn on the database's point-in-time restore or backups, and agree how long the data is kept.
 
 ## When things go wrong
 

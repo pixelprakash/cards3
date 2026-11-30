@@ -1,6 +1,6 @@
 {
   "regions": [
-    "iad1"
+    "sin1"
   ],
   "cleanUrls": true,
   "headers": [
@@ -81,7 +81,10 @@
   ],
   "functions": {
     "api/summary.js": {
-      "maxDuration": 30
+      "maxDuration": 60
+    },
+    "api/health.js": {
+      "maxDuration": 60
     }
   }
 }

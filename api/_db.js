@@ -4,7 +4,8 @@
 //   DATABASE_URL_POOLED, POSTGRES_URL or DATABASE_URL   the connection string (set it in the host's environment variables, never in the repo)
 // Local testing without any account: LOCAL_DB=1 uses an in-memory Postgres (PGlite) that is empty on every start.
 //
-// Three tables: sessions (the answers, with no email in them), emails (kept apart, never linked to a session), and a small rate-limit counter.
+// Three tables: sessions (the answers, with no email in them), contacts (emails only: no time, no order, no session id), and
+// short-lived counters for the request limits.
 import { neon } from "@neondatabase/serverless";
 
 const URL_ = process.env.DATABASE_URL_POOLED || process.env.POSTGRES_URL || process.env.DATABASE_URL;
@@ -33,8 +34,9 @@ const setup = () => (ready ??= (async () => {
     id text PRIMARY KEY, event text NOT NULL DEFAULT '', created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
     submitted_at timestamptz, rev integer NOT NULL DEFAULT 0, data jsonb NOT NULL)`);
   await run("CREATE INDEX IF NOT EXISTS ib_sessions_created ON ib_sessions (created_at, id)");
-  await run("CREATE TABLE IF NOT EXISTS ib_emails (id bigserial PRIMARY KEY, email text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())");
-  await run("CREATE TABLE IF NOT EXISTS ib_rate (key text NOT NULL, bucket bigint NOT NULL, n integer NOT NULL DEFAULT 0, PRIMARY KEY (key, bucket))");
+  // A random id and nothing else: a time or a running number would let an address be matched to the session saved at that moment
+  await run("CREATE TABLE IF NOT EXISTS ib_contacts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text NOT NULL)");
+  await run("CREATE TABLE IF NOT EXISTS ib_limits (key text NOT NULL, bucket bigint NOT NULL, n integer NOT NULL DEFAULT 0, expires timestamptz NOT NULL, PRIMARY KEY (key, bucket))");
 })().catch((e) => { ready = undefined; throw e; }));
 
 const missing = (e) => e?.code === "42P01" || /does not exist/i.test(String(e?.message));
@@ -50,14 +52,15 @@ export async function getSession(id) {
   return { data: typeof d === "string" ? JSON.parse(d) : d, rev: Number(rows[0].rev) };
 }
 
-// Save the merged session. Only a newer revision replaces an older one.
-export async function putSession(id, rev, data) {
+// Save the merged session, but only if the stored copy is still the one it was merged from (`baseRev`; -1 when there
+// was none). Without this, two saves arriving together would each build on the same copy and one would erase the other.
+export async function putSession(id, rev, data, baseRev = -1) {
   const rows = await query(
     `INSERT INTO ib_sessions (id, event, created_at, updated_at, submitted_at, rev, data)
      VALUES ($1, $2, $3, now(), $4, $5, $6::jsonb)
      ON CONFLICT (id) DO UPDATE SET event = EXCLUDED.event, updated_at = now(), submitted_at = EXCLUDED.submitted_at, rev = EXCLUDED.rev, data = EXCLUDED.data
-     WHERE ib_sessions.rev < EXCLUDED.rev RETURNING id`,
-    [id, data.event || "", data.startedAt || new Date().toISOString(), data.submittedAt || null, rev, JSON.stringify(data)],
+     WHERE ib_sessions.rev = $7 RETURNING id`,
+    [id, data.event || "", data.startedAt || new Date().toISOString(), data.submittedAt || null, rev, JSON.stringify(data), baseRev],
   );
   return rows.length > 0;
 }
@@ -87,16 +90,16 @@ export async function deleteSession(id) {
   return rows.length;
 }
 
-// Emails: their own table, no session id, so an email cannot be linked to answers.
-export async function addEmail(email) { await query("INSERT INTO ib_emails (email) VALUES ($1)", [email]); }
-export async function listEmails() {
-  return query("SELECT email, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS at FROM ib_emails ORDER BY id");
-}
+// Emails: their own table, with nothing that could tie one to a session. Listed alphabetically, never in arrival order.
+export async function addEmail(email) { await query("INSERT INTO ib_contacts (email) VALUES ($1)", [email]); }
+export async function listEmails() { return query("SELECT email FROM ib_contacts ORDER BY lower(email), id"); }
 
-// How many times a key (an IP address) has been seen in the current window
+// How many times a key has been seen in the current window. Each row says when it may be thrown away: windows of
+// different lengths share the table, so one window's tidy-up must never remove another's count.
 export async function hit(key, windowSeconds = 600) {
   const bucket = Math.floor(Date.now() / 1000 / windowSeconds);
-  const rows = await query("INSERT INTO ib_rate (key, bucket, n) VALUES ($1, $2, 1) ON CONFLICT (key, bucket) DO UPDATE SET n = ib_rate.n + 1 RETURNING n", [key, bucket]);
-  if (Math.random() < 0.02) await query("DELETE FROM ib_rate WHERE bucket < $1", [bucket - 2]);
+  const expires = new Date((bucket + 2) * windowSeconds * 1000).toISOString();
+  const rows = await query("INSERT INTO ib_limits (key, bucket, n, expires) VALUES ($1, $2, 1, $3) ON CONFLICT (key, bucket) DO UPDATE SET n = ib_limits.n + 1 RETURNING n", [key, bucket, expires]);
+  if (Math.random() < 0.02) await query("DELETE FROM ib_limits WHERE expires < now()");
   return Number(rows[0]?.n ?? 1);
 }

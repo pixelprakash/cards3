@@ -1,0 +1,125 @@
+// Server checks: the real functions in api/, a real (in-memory) Postgres, and a stand-in for the Claude API on this
+// machine, so nothing here needs an account, a key or the network.   npm run check:server
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readdirSync, readFileSync } from "node:fs";
+
+// the stand-in for the Claude API: records what it was asked, answers whatever the test sets
+const asked = [];
+let answer = null;
+const fake = createServer((req, res) => {
+  let raw = ""; req.on("data", (d) => (raw += d)); req.on("end", () => {
+    asked.push({ url: req.url, headers: req.headers, body: JSON.parse(raw || "{}") });
+    res.writeHead(answer.status || 200, { "content-type": "application/json" }); res.end(JSON.stringify(answer.body));
+  });
+});
+await new Promise((r) => fake.listen(0, "127.0.0.1", r));
+Object.assign(process.env, { LOCAL_DB: "1", ANTHROPIC_API_KEY: "test-only-not-a-key", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fake.address().port}` });
+delete process.env.ANTHROPIC_MODEL;
+const secretWord = "only-for-this-test-run-0123456789"; Object.assign(process.env, { RESEARCHER_PASSWORD: secretWord, SESSION_SECRET: `${secretWord}-cookie` }); delete process.env.SITE_URL;
+
+const sessions = (await import("../api/sessions.js")).default;
+const summary = (await import("../api/summary.js")).default;
+const health = (await import("../api/health.js")).default;
+const login = (await import("../api/session.js")).default;
+const email = (await import("../api/email.js")).default;
+const db = await import("../api/_db.js");
+const { ipOf } = await import("../api/_limit.js");
+const { deliver } = await import("../src/state/sync.js");
+
+const call = (handler, body, headers = {}) => new Promise((resolve) => {
+  const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, body: b }); } };
+  handler({ method: "POST", url: "/api/x", body, headers: { "x-forwarded-for": "203.0.113.7", host: "futures.example", origin: "https://futures.example", ...headers } }, res);
+});
+// the browser's side of one save
+const send = async (patch) => { const r = await call(sessions, patch); return r.code === 200 ? { r: "ok", data: r.body } : { r: "retry" }; };
+
+let n = 0;
+const t = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error(`FAIL ${name}\n ${e.message}`); process.exitCode = 1; } };
+const quiet = console.error;
+
+await t("saves arriving together: nothing confirmed is lost, and what is told to retry gets in", async () => {
+  await send({ id: "stogether01", rev: 1, set: { consent: { ok: true } } });
+  const ids = ["S04", "S29", "S32", "S39", "S12", "S18"];
+  let waiting = ids.map((s, i) => ({ id: "stogether01", rev: 2 + i, set: { [`a.${s}`]: { text: s } } }));
+  for (let round = 0; waiting.length && round < 4; round++) {
+    const done = await Promise.all(waiting.map((patch) => deliver(patch, send)));
+    const stored = (await db.getSession("stogether01")).data.a;
+    done.forEach((r, i) => { if (r.r === "ok") for (const path of Object.keys(waiting[i].set)) assert.ok(stored[path.slice(2)], `${path} was confirmed but is not stored`); });
+    waiting = waiting.map((patch, i) => ({ ...patch, rev: done[i].rev + 1, ok: done[i].r === "ok" })).filter((patch) => !patch.ok).map(({ ok, ...patch }) => patch);
+  }
+  assert.equal(waiting.length, 0, "every save got in");
+  assert.deepEqual(Object.keys((await db.getSession("stogether01")).data.a).sort(), [...ids].sort());
+});
+
+await t("a whole room on one Wi-Fi can save at the same time", async () => {
+  let refused = 0;
+  for (let p = 0; p < 100; p++) for (let rev = 1; rev <= 12; rev++) if ((await call(sessions, { id: `sroom${String(p).padStart(5, "0")}`, rev, set: { role: "STU" } })).code !== 200) refused++;
+  assert.equal(refused, 0, `${refused} of 1200 saves refused`);
+});
+
+await t("one runaway session is still stopped", async () => {
+  let last = 200; for (let rev = 1; rev <= 640 && last === 200; rev++) last = (await call(sessions, { id: "srunaway001", rev, set: { role: "STU" } })).code;
+  assert.equal(last, 429);
+});
+
+await t("tidying short counters leaves the daily and hourly ones alone", async () => {
+  for (let i = 0; i < 5; i++) await db.hit("probe-day", 86_400);
+  for (let i = 0; i < 3; i++) await db.hit("probe-hour", 3600);
+  const real = Math.random; Math.random = () => 0;
+  try { await db.hit("probe-short", 600); } finally { Math.random = real; }
+  assert.equal(await db.hit("probe-day", 86_400), 6); assert.equal(await db.hit("probe-hour", 3600), 4);
+});
+
+await t("the email list carries addresses only, alphabetically, with nothing to match them to a session", async () => {
+  for (const e of ["zoya@example.org", "amir@example.org", "meena@example.org"]) assert.equal((await call(email, { email: e })).code, 200);
+  assert.deepEqual(await db.listEmails(), [{ email: "amir@example.org" }, { email: "meena@example.org" }, { email: "zoya@example.org" }]);
+  const table = readFileSync("api/_db.js", "utf8").match(/CREATE TABLE IF NOT EXISTS ib_contacts \((.*)\)"\)/)[1];
+  assert.ok(!/time|date|serial|session/i.test(table), table);
+});
+
+await t("network addresses are never stored or counted as they are", async () => {
+  const key = ipOf({ headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1" } });
+  assert.ok(!key.includes("203.0.113")); assert.equal(key, ipOf({ headers: { "x-forwarded-for": "203.0.113.7" } })); assert.notEqual(key, ipOf({ headers: { "x-forwarded-for": "203.0.113.8" } }));
+  for (const f of readdirSync("api")) if (f !== "_limit.js") assert.ok(!readFileSync(`api/${f}`, "utf8").includes("x-forwarded-for\"]"), `${f} reads the address itself`);
+});
+
+// ---------- the AI summary ----------
+const story = "River School wakes early. Learners and elders walk the bank together and decide what to repair. It makes slow knowledge possible.";
+const reply = (over = {}) => ({ body: { id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-5", stop_reason: "end_turn",
+  content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "text", text: story }], usage: { input_tokens: 10, output_tokens: 10 }, ...over } });
+const ask = (id) => call(summary, { id, name: "River School", facts: ["Opening wish (own words): learning by doing", "First learner: Coming back", "Who can join: Anyone"] });
+
+await t("the summary request is one the current model accepts, with room to think and a way round a refusal", async () => {
+  answer = reply(); const r = await ask("ssummary001");
+  assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.text, story, "only the text, never the thinking"); assert.equal(r.body.model, "claude-sonnet-5-5");
+  const q = asked.at(-1);
+  assert.match(q.url, /^\/v1\/messages/); assert.equal(q.body.model, "claude-sonnet-5-5"); assert.ok(q.body.max_tokens >= 16_000);
+  assert.deepEqual(q.body.output_config, { effort: "medium" }); assert.equal(q.body.fallbacks, "default"); assert.match(String(q.headers["anthropic-beta"]), /server-side-fallback-2026-07-01/);
+  for (const k of ["temperature", "top_p", "top_k", "thinking"]) assert.ok(!(k in q.body), k);
+  assert.ok(!JSON.stringify(q.body).includes("ssummary001"), "the session id is not sent to the model");
+});
+
+await t("a cut-off, refused or failed summary is never shown as finished", async () => {
+  console.error = () => {};   // these are expected to be logged
+  try {
+    for (const [i, bad] of [reply({ stop_reason: "max_tokens" }), reply({ stop_reason: "refusal", content: [] }), reply({ content: [{ type: "thinking", thinking: "", signature: "x" }] }),
+      { status: 401, body: { type: "error", error: { type: "authentication_error", message: "bad key" } } }, { status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "no" } } }].entries()) {
+      answer = bad; const r = await ask(`ssummarybad${i}`); assert.equal(r.code, 502, `case ${i}: ${r.code}`); assert.ok(!r.body.text);
+    }
+  } finally { console.error = quiet; }
+});
+
+await t("the setup check is for the signed-in researcher only, and shows no secret", async () => {
+  const get = (cookie, query = "") => new Promise((resolve) => { const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, body: b }); } }; health({ method: "GET", url: `/api/health${query}`, headers: cookie ? { cookie } : {} }, res); });
+  assert.equal((await get()).code, 401);
+  const cookie = await new Promise((resolve) => { const h = {}; const res = { setHeader(k, v) { h[k] = v; }, status() { return this; }, json() { resolve(String(h["set-cookie"]).split(";")[0]); } }; login({ method: "POST", url: "/api/session", body: { user: "Salil", password: secretWord }, headers: { "x-forwarded-for": "198.51.100.4" } }, res); });
+  answer = reply(); const r = await get(cookie, "?ai=1");
+  assert.equal(r.code, 200); const by = Object.fromEntries(r.body.checks.map((c) => [c.what, c.ok]));
+  assert.equal(by["Database connected and writable"], true); assert.equal(by["Test summary written by claude-sonnet-5-5"], true); assert.equal(by["Public address is set"], false); assert.equal(r.body.ready, false);
+  const text = JSON.stringify(r.body); assert.ok(!text.includes(secretWord) && !text.includes(process.env.ANTHROPIC_API_KEY), "a value leaked");
+});
+
+fake.close();
+console.log(process.exitCode ? "Some server checks failed." : `All ${n} server checks passed.`);
+process.exit(process.exitCode || 0);

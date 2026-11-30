@@ -1,5 +1,5 @@
 // The email list for the researcher (signed in). Kept apart from the answers.
-//   GET /api/emails  ->  { emails: [{ email, at }] }
+//   GET /api/emails  ->  { emails: [{ email }] }, alphabetical (no times: see api/_db.js)
 import { currentUser } from "./_auth.js";
 import { hasDb, listEmails } from "./_db.js";
 
