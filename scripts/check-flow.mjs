@@ -371,5 +371,22 @@ t("documents: PDF lines stay inside the page, and other scripts are drawn, not l
   assert.ok((Buffer.from(tall).toString("latin1").match(/\/Type \/Page /g) || []).length > 1, "a row taller than a page carries on");
 });
 
+t("A/B: the design is saved, exported with how it was given, and people who saw both are counted apart", () => {
+  const patch = sanitisePatch({ id: "sdesign000001", rev: 1, set: { design: { start: "A", how: "random", seen: ["A"], opening: 0 } } });
+  assert.equal(patch.set.design.start, "A");
+  const mk = (id, design, done) => { const s = newSession(); Object.assign(s, { id, design, consent: { ok: true }, furthest: done ? "S42" : "S06", submittedAt: done ? s.startedAt : null }); return s; };
+  const list = [mk("sa0000000001", { start: "A", how: "random", seen: ["A"], opening: 0 }, true), mk("sb0000000002", { start: "B", how: "random", seen: ["B"], opening: 4 }, false), mk("sm0000000003", { start: "B", how: "switch", seen: ["B", "A"], opening: 4 }, true), mk("so0000000004", undefined, false)];
+  assert.deepEqual(rowsOf(list, {}).map((r) => r.design), ["A", "B", "mixed", ""]);
+  assert.deepEqual(filterRows(rowsOf(list, {}), { status: "open", design: "mixed" }).map((r) => r.id), ["sm0000000003"]);
+  assert.deepEqual(filterRows(rowsOf(list, {}), { status: "open", design: "none" }).map((r) => r.id), ["so0000000004"]);
+  const w = wide(list[2]); assert.deepEqual([w.design_version, w.design_assigned, w.designs_seen, w.design_mixed, w.opening_picture], ["B", "switch", "B; A", 1, 4]);
+  assert.deepEqual([wide(list[3]).design_version, wide(list[3]).design_mixed], ["", ""]);
+  assert.ok(table(list).cols.every(describes(codebook())), "every column is in the guide");
+  const d = M.designs(list); assert.deepEqual(d.rows.map((r) => [r.key, r.started, r.finished]), [["A", 1, 1], ["B", 1, 0], ["mixed", 1, 1], ["", 1, 0]]);
+  assert.equal(d.fair, true, "A and B were both given by chance");
+  assert.equal(M.designs([mk("sa0000000005", { start: "A", how: "switch", seen: ["A"], opening: 0 }, true)]).fair, false);
+  assert.ok(docxText(renderDocx(DOCS.reportDoc(list, {}))).includes("Designs A and B"));
+});
+
 await Promise.all(pending);
 console.log(process.exitCode ? "Some checks failed." : `All ${n} checks passed.`);

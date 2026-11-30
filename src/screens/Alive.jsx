@@ -6,6 +6,7 @@ import { BRAND, STUDY } from "../content/landing.js";
 import World from "../components/World.jsx";
 import { landmarks } from "../flow/flow.js";
 import { useWide } from "../hooks.js";
+import { useDesign } from "../state/design.js";
 import { fill, displayName } from "../state/model.js";
 import { FrontCanvas, usePostcard } from "../postcard/PostcardView.jsx";
 import { jpeg, sheetPng, W, H } from "../postcard/compose.js";
@@ -21,6 +22,7 @@ export default function Alive() {
   const [leaving, setLeaving] = useState(false);
   const reduce = useReducedMotion();
   const wide = useWide();
+  const light = useDesign().look === "A";
   const name = displayName(session);
   const headline = session.a.S40?.headlineUsed || session.a.S40?.headline?.trim() || fallbackHeadline(session);
   const { back, front } = usePostcard(session, headline);
@@ -73,7 +75,7 @@ export default function Alive() {
 
   return (
     <section className={`screen alive ${phase}`} style={{ "--share": 0.4 }} aria-labelledby="q">
-      {!wide && <div className="hero"><World scene="alive" done={landmarks(session)} /></div>}
+      {(!wide || light) && <div className="hero"><World scene="alive" done={landmarks(session)} /></div>}
       <div className={`body alive-body${phase === "done" ? " show" : ""}`}>
         <h1 id="q" className="q big" tabIndex={-1}>{fill(ALIVE.heading, session)}</h1>
         <p className="lead">{ALIVE.line}</p>

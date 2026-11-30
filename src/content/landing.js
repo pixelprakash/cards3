@@ -32,7 +32,18 @@ export const STUDY = {
 
 export const QUOTE = { text: "The future exists first in imagination, then in will, then in reality.", by: "Barbara M Hubbard", role: "futurist and author" };
 
-// The opening picture. Version 1 follows the research pack ("do not add buildings or people to it"). Versions 2, 3 and 4
+// A/B comparison of the two designs. Only the look differs: questions, wording, rules and saving are the same.
+//   mode "switch"  a switch above every screen, to show and compare the two (what is set now)
+//   mode "split"   each new visitor is given A or B by chance, with no switch: this is a real A/B test
+//   mode "A" / "B" everyone gets that design, with no switch
+// Every response records the design it began in, how it came to it, and every design it was seen in.
+export const DESIGN = {
+  mode: "switch",
+  start: "B",   // what a first visit shows while mode is "switch"
+  versions: [{ id: "A", short: "Light", name: "Light, with the watercolour paintings (the earlier design)" }, { id: "B", short: "New", name: "The new design" }],
+};
+
+// The opening picture of design B. Version 1 follows the research pack ("do not add buildings or people to it"). Versions 2, 3 and 4
 // show a university building (4 as a paper model), so before data collection the research team should choose ONE: set `version`, and set `toggle` to false.
 // While the switch is on, which picture a participant saw is not recorded.
 export const HERO = {

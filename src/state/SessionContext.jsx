@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { newSession, repair, deviceInfo } from "./model.js";
+import { designRecord, onDesign } from "./design.js";
 import { STORE, SENT, OUTBOX, store, flat, hashes, changed, deliver, leftover } from "./sync.js";
 import { idx } from "../flow/flow.js";
 
@@ -140,8 +141,13 @@ export function SessionProvider({ children }) {
 
   const reach = useCallback((id) => update((p) => (idx(id) > idx(p.furthest) ? { ...p, furthest: id } : p)), [update]);
 
-  // The device is recorded on every save of a new screen, not only at the start (spec section 14).
-  const noteDevice = useCallback(() => update((p) => {
+  // A response that has begun records a change of design the moment it is switched.
+  useEffect(() => onDesign(() => update((p) => (p.design && designRecord(p.design) !== p.design ? { ...p, design: designRecord(p.design) } : p))), [update]);
+
+  // The device is recorded on every save of a new screen, not only at the start (spec section 14), and so is the design.
+  const noteDevice = useCallback(() => update((was) => {
+    const design = designRecord(was.design);
+    const p = design === was.design ? was : { ...was, design };
     const d = deviceInfo();
     const key = `${d.kind}|${d.width}x${d.height}|${d.orient}`;
     const have = new Set(p.devices.map((x) => x.key));

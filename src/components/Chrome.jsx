@@ -8,6 +8,9 @@ import Loader from "./Loader.jsx";
 import Boundary from "./Boundary.jsx";
 import { ProgressLine, SaveDot, TopicsDrawer } from "./Panels.jsx";
 import WorldPane from "./WorldPane.jsx";
+import DesignBar from "./DesignBar.jsx";
+import LightSide from "./LightSide.jsx";
+import { useDesign } from "../state/design.js";
 import { BrandMark } from "./World.jsx";
 import { useWide } from "../hooks.js";
 import Dialog from "./Dialog.jsx";
@@ -26,6 +29,7 @@ function Inner() {
   const [about, setAbout] = useState(false);
   const [keepGoing, setKeepGoing] = useState(false);
   const wide = useWide();
+  const light = useDesign().look === "A";
   useEffect(() => { if (failures === 0) setKeepGoing(false); }, [failures]);
   const head = useRef(null);
   useEffect(() => { warmUp(); }, []);
@@ -58,8 +62,11 @@ function Inner() {
   const offline = failures >= 2 && !keepGoing && !bare;
 
   return (
+    <>
+    <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("main"); m?.focus(); document.getElementById("q")?.focus(); }}>Skip to the question</a>
+    <DesignBar />
     <div className={`app${bare ? " bare" : ""}${id === "S01" ? " landing" : ""}`} style={{ "--t1": th.main, "--t2": th.second, "--t1t": th.text }}>
-      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("main"); m?.focus(); document.getElementById("q")?.focus(); }}>Skip to the question</a>
+      {light && wide && !bare && <LightSide id={offline ? "S45" : id} />}
       <main className="main" id="main" tabIndex={-1}>
         {!bare && (
           <header className="chrome" ref={head}>
@@ -79,10 +86,11 @@ function Inner() {
         )}
         {offline ? <OfflineCard onRetry={flush} onKeepGoing={() => setKeepGoing(true)} /> : <Boundary key={id}><Suspense fallback={<div className="screen" aria-busy="true"><Loader className="fill" /></div>}><Screen id={id} openAbout={() => setAbout(true)} /></Suspense></Boundary>}
       </main>
-      {wide && id !== "S01" && <WorldPane id={offline ? "S45" : id} nav={!bare} />}
+      {wide && !light && id !== "S01" && <WorldPane id={offline ? "S45" : id} nav={!bare} />}
       <Dialog open={topics} onClose={() => setTopics(false)} label="Topics"><TopicsDrawer id={id} onClose={() => setTopics(false)} /></Dialog>
       <Dialog open={about} onClose={() => setAbout(false)} label="About this study"><About onClose={() => setAbout(false)} /></Dialog>
     </div>
+    </>
   );
 }
 

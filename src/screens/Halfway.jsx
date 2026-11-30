@@ -6,6 +6,7 @@ import { fill } from "../state/model.js";
 import World from "../components/World.jsx";
 import { landmarks } from "../flow/flow.js";
 import { useWide } from "../hooks.js";
+import { useDesign } from "../state/design.js";
 
 const own = (a) => a?.own || "";
 const low = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);   // an own answer in the middle of a sentence
@@ -32,13 +33,14 @@ export default function Halfway() {
   const { session, setA, reach, flush } = useSession();
   const navigate = useNavigate();
   const wide = useWide();
+  const light = useDesign().look === "A";
   const detail = () => { setA("S17", { path: "DETAIL" }); reach("S18"); flush(); navigate("/s/S18", { state: { fwd: true } }); };
   const lines = summaryLines(session);
   return (
     <Frame id="S17" noBand primary={HALFWAY.cont} skippable={false} onNext={() => { setA("S17", { path: "CONTINUE" }); reach("S30"); flush(); return "S30"; }} bodyClass="halfway">
       <h1 id="q" className="q big" tabIndex={-1}>{fill(HALFWAY.heading, session)}</h1>
       <p className="lead">{HALFWAY.line}</p>
-      {!wide && <World scene="halfway" done={landmarks(session)} fresh={landmarks(session)} className="halfway-art" />}
+      {(!wide || light) && <World scene="halfway" done={landmarks(session)} fresh={landmarks(session)} className="halfway-art" />}
       <ul className="bullets">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
       <p className="muted">{HALFWAY.ask}</p>
       <button type="button" className="btn ghost wide" onClick={detail}>{HALFWAY.detail}</button>

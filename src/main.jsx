@@ -6,6 +6,7 @@ import "@fontsource-variable/fraunces/opsz-italic.css";
 import "@fontsource-variable/inter/wght.css";
 import "./styles/app.css";
 import "./styles/craft.css";   // the look: paper, ink and postcards
+import "./styles/light.css";   // design A, for the A/B comparison
 import "@fontsource/kalam/400.css";   // the handwriting of the place name and the postcard (fetched only where it is used)
 import { SessionProvider } from "./state/SessionContext.jsx";
 import Chrome from "./components/Chrome.jsx";

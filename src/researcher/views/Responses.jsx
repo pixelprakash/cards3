@@ -1,13 +1,13 @@
 // Responses: find them, read them, and decide what analysis should count. The participant's answers are only ever read;
 // what the research team changes (status, tags, note) is its own record, and deleting goes by way of the bin.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ROLE_NAMES, STATUS, filterRows, inScope, sortRows, statusLabel, stoppedAt } from "../records.js";
+import { DESIGN_NAMES, ROLE_NAMES, STATUS, filterRows, inScope, sortRows, statusLabel, stoppedAt } from "../records.js";
 import { responsesDoc } from "../documents.js";
 import { downloadXlsx } from "../exports.js";
 import { DocButtons, Empty, PageHead, when } from "../ui.jsx";
 
 const PAGE = 50;
-const START = { q: "", status: "open", progress: "", event: "", role: "", attention: "" };
+const START = { q: "", status: "open", progress: "", event: "", role: "", design: "", attention: "" };
 // what the list remembers between visits
 export const LIST_START = (filters = {}) => ({ f: { ...START, ...filters }, sort: { key: "started", dir: "desc" }, page: 0 });
 // the quick views: what to look at, one tap each
@@ -19,7 +19,7 @@ export default function Responses({ rows, actions, memory, open }) {
   const [sort, setSort] = useState(memory.current.sort);
   const [page, setPage] = useState(memory.current.page);
   const [picked, setPicked] = useState(() => new Set());
-  const [more, setMore] = useState(Boolean(f.progress || f.event || f.role));
+  const [more, setMore] = useState(Boolean(f.progress || f.event || f.role || f.design));
   useEffect(() => { memory.current = { f, sort, page }; }, [f, sort, page]);
 
   const shown = useMemo(() => sortRows(filterRows(rows, f), sort.key, sort.dir), [rows, f, sort]);
@@ -38,7 +38,7 @@ export default function Responses({ rows, actions, memory, open }) {
   const toggleAll = () => setPicked((p) => { const n = new Set(p); for (const r of onPage) all ? n.delete(r.id) : n.add(r.id); return n; });
   const clear = () => setPicked(new Set());
   const done = (promise) => promise.then((ok) => { if (ok !== false) clear(); });
-  const extra = [f.progress, f.event, f.role].filter(Boolean).length;
+  const extra = [f.progress, f.event, f.role, f.design].filter(Boolean).length;
   const filtered = f.q || extra;
   const openRow = (id) => open(id, shown.map((r) => r.id));
   const excel = () => { const ids = new Set(selected.map((r) => r.id)); const reviews = Object.fromEntries(selected.filter((r) => r.reviewed).map((r) => [r.id, { id: r.id, status: r.status, tags: r.tags, note: r.note }])); downloadXlsx(rows.filter((r) => ids.has(r.id)).map((r) => r.s), reviews, `${selected.length} chosen responses`); };
@@ -66,11 +66,12 @@ export default function Responses({ rows, actions, memory, open }) {
           <label>Progress<select value={f.progress} onChange={(e) => set({ progress: e.target.value })}><option value="">Any</option><option value="finished">Finished</option><option value="unfinished">Not finished</option></select></label>
           <label>Event<select value={f.event} onChange={(e) => set({ event: e.target.value })}><option value="">Any</option>{events.map((x) => <option key={x}>{x}</option>)}<option value="(none)">No event tag</option></select></label>
           <label>Role<select value={f.role} onChange={(e) => set({ role: e.target.value })}><option value="">Any</option>{Object.entries(ROLE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label>Design (A/B)<select value={f.design} onChange={(e) => set({ design: e.target.value })}><option value="">Any</option>{Object.entries(DESIGN_NAMES).map(([k, v]) => <option key={k || "none"} value={k || "none"}>{v}</option>)}</select></label>
         </div>
       )}
       <div className="count-line">
         <p role="status">{shown.length} {shown.length === 1 ? "response" : "responses"}{filtered ? (shown.length === 1 ? " matches" : " match") : ""}</p>
-        {filtered ? <button type="button" className="link" onClick={() => set({ q: "", progress: "", event: "", role: "" })}>Clear search and filters</button> : null}
+        {filtered ? <button type="button" className="link" onClick={() => set({ q: "", progress: "", event: "", role: "", design: "" })}>Clear search and filters</button> : null}
       </div>
 
       {selected.length > 0 && (
@@ -92,7 +93,7 @@ export default function Responses({ rows, actions, memory, open }) {
       )}
 
       {rows.length === 0 ? <Empty title="Nobody has taken part yet."><p className="muted">Responses appear here as soon as someone agrees to take part.</p></Empty>
-        : shown.length === 0 ? <Empty title={filtered ? "Nothing matches." : f.status === "bin" ? "The bin is empty." : f.attention === "new" ? "Every response has been reviewed." : "Nothing here."}>{filtered ? <button type="button" className="btn ghost" onClick={() => set({ q: "", progress: "", event: "", role: "" })}>Clear search and filters</button> : null}</Empty>
+        : shown.length === 0 ? <Empty title={filtered ? "Nothing matches." : f.status === "bin" ? "The bin is empty." : f.attention === "new" ? "Every response has been reviewed." : "Nothing here."}>{filtered ? <button type="button" className="btn ghost" onClick={() => set({ q: "", progress: "", event: "", role: "", design: "" })}>Clear search and filters</button> : null}</Empty>
           : (
             <div className="table-wrap">
               <table className="tbl records">
@@ -106,7 +107,7 @@ export default function Responses({ rows, actions, memory, open }) {
                       <td className="tick"><input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name || "response without a name"}, ${r.ref}`} /></td>
                       <td data-label="Response" className="who-cell">
                         <button type="button" className="open-row" onClick={() => openRow(r.id)}>{r.name || <i>No name yet</i>}</button>
-                        <span className="meta"><span className="ref">{r.ref}</span>{r.role && <span>{ROLE_NAMES[r.role] || r.role}</span>}{r.same > 0 && <span className="shared">name shared with {r.same}</span>}{r.note && <span className="has-note">has a note</span>}</span>
+                        <span className="meta"><span className="ref">{r.ref}</span>{r.role && <span>{ROLE_NAMES[r.role] || r.role}</span>}{r.design && <span>{r.design === "mixed" ? "Saw both designs" : `Design ${r.design}`}</span>}{r.same > 0 && <span className="shared">name shared with {r.same}</span>}{r.note && <span className="has-note">has a note</span>}</span>
                         {r.warnings.length > 0 && <span className="meta">{r.warnings.map((w) => <span className="warn-tag" key={w}>{w}</span>)}</span>}
                       </td>
                       <td data-label="Started" className="nowrap">{when(r.started)}</td>

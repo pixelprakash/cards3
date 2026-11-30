@@ -25,6 +25,7 @@ export function wide(s) {
     consent: s.consent?.ok ? 1 : 0, consent_time: s.consent?.time || "", role: s.role || "",
     name_first: s.name?.first || "", name_final: s.name?.final || "", name_changed: s.name?.changed ? 1 : 0, name_is_example: s.name?.example ? 1 : 0,
     instrument: s.instrument || "", prompt_version: s.promptVersion || "",
+    design_version: s.design?.start || "", design_assigned: s.design?.how || "", designs_seen: (s.design?.seen || []).join("; "), design_mixed: s.design ? ((s.design.seen || []).length > 1 ? 1 : 0) : "", opening_picture: s.design?.opening || "",
   });
   r.opening_text = a.S04?.text || ""; r.starter_chip_used = a.S04?.chip || ""; r.sparks_viewed = a.S04?.sparks || 0;
   for (const [id, cfg] of Object.entries(CHOICE)) {

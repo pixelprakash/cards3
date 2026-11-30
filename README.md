@@ -12,9 +12,25 @@ A session takes 25 to 35 minutes, mostly on a phone. The participant names an im
 - **Landing page:** an opening picture (four versions, see below; V1 is the sunrise of the launch painting: sun through coloured mist, two small green bushes, no people or buildings), then the document's sections. Postage stamps are windows onto places in the exercise; the last one is blank, for "what does not yet exist".
 - The option pictures on the choice cards are the pack's own, unchanged. The postcard uses the pack's layers over the new sunrise.
 
-## The four opening pictures (V1 to V4)
+## A/B: the two designs
 
-A switch at the top of the landing page changes the first picture. `?hero=1` to `?hero=4` in the address also picks one, and a visitor's choice is remembered on their device. Both settings are `HERO` in `src/content/landing.js`. **V4 is the default for now** (30 November 2026).
+A bar above every screen switches between two designs. `?design=a` or `?design=b` in the address picks one. Settings are `DESIGN` in `src/content/landing.js`.
+
+- **A, Light:** the look of the first version (commit `577c5b0`): white pages, the research pack's watercolours (restored from that commit into `public/img/light/`, with its postcard sky and stamp), rust pill buttons, and the topics down the left on wide screens. Styles: `src/styles/light.css`.
+- **B, New:** the current look, with its four opening pictures below. This is the default.
+- **Only the look differs.** Questions, wording, spark prompts, required answers, saving and the researcher portal are shared, so switching keeps the answers. Two things are kept the same on purpose: A uses today's larger text sizes, not the earlier small ones, and today's landing wording ("Futures of Learning", "Begin").
+
+| `DESIGN.mode` | What visitors get | Use it for |
+|---|---|---|
+| `"switch"` (now) | The bar, starting on B | Showing and comparing the two |
+| `"split"` | A or B by chance, kept on that device, no bar | **A real A/B test** |
+| `"A"` or `"B"` | That design only, no bar | Running the study on one design |
+
+Each response records `design_version` (the design it began in), `design_assigned` (`random`, `link`, `switch`, `default` or `fixed`), `designs_seen`, `design_mixed` and, for B, `opening_picture`. The portal's Overview and the summary report compare A and B and say when the comparison is not fair: **only responses given a design at random compare fairly**, and anyone who saw both is counted apart. The split is a simple coin toss, so groups can be uneven when numbers are small. Before starting, agree with Sal the main measure and how many responses are needed, and check that the ethics approval covers an A/B comparison.
+
+## The four opening pictures (V1 to V4, design B)
+
+In design B, a switch at the top of the landing page changes the first picture. `?hero=1` to `?hero=4` in the address also picks one, and a visitor's choice is remembered on their device. Both settings are `HERO` in `src/content/landing.js`. **V4 is the default for now** (30 November 2026).
 
 | | Picture | Where |
 |---|---|---|
@@ -27,15 +43,15 @@ A switch at the top of the landing page changes the first picture. `?hero=1` to 
 - V2 to V4 open once, in 4.6 seconds, then stay still. With reduced motion they appear finished. A mouse gives a little depth. Their code (about 14 KB sent) is fetched after the page, so a plain evening-coloured background shows for a moment first.
 - The link-preview picture and the postcard still use the sunrise.
 
-> **Decide before data collection.** The pack says of the launch painting: "Do not add buildings or people to it." A university seen first may steer what people imagine. V1 follows the pack; V2 to V4 do not (V4, as a paper model with a blank page, is designed to steer least, but this has not been tested). Ask Sal to choose one, then set `HERO.version` to it and `HERO.toggle` to `false`. **While the switch is on, which picture a participant saw is not recorded**, so responses could not be compared or controlled for it.
+> **Decide before data collection.** The pack says of the launch painting: "Do not add buildings or people to it." A university seen first may steer what people imagine. V1 follows the pack; V2 to V4 do not (V4, as a paper model with a blank page, is designed to steer least, but this has not been tested). Ask Sal to choose one, then set `HERO.version` to it and `HERO.toggle` to `false`. The picture a response began with is recorded (`opening_picture`), but changes made later with this switch are not.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173 , the API runs locally with an in-memory database
-npm run check      # 47 app checks and 15 server checks; no browser, account or key needed
-npm run e2e        # 14 browser tests in headless Chrome: a whole journey at phone size, the researcher portal and its documents, the four opening pictures, and the failures that matter
+npm run check      # 48 app checks and 15 server checks; no browser, account or key needed
+npm run e2e        # 19 browser tests in headless Chrome (about 8 minutes), including four full journeys with real clicks (both designs, phone and laptop): a whole journey at phone size, the researcher portal and its documents, the four opening pictures, the A/B switch, and the failures that matter
 npm run build      # builds, then writes the landing page into index.html for search engines (scripts/prerender.mjs)
 ```
 
@@ -193,6 +209,9 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 16. **Email table:** spec S42 says "email, time". The time is not stored, so an address cannot easily be matched to a session (see The server).
 17. **Researcher portal:** neither the spec nor the web storyboard describes one (the mobile storyboard was not checked). Its review states, warnings and events are new, so please confirm how exclusions will be reported in the methods.
 18. **Opening picture:** the default is now V4, which shows a (paper) university, against the pack's instruction for the launch painting. See "The four opening pictures": confirm one and turn the switch off before data collection.
+
+19. **Name box:** the grey example "University of Elsewhere" (spec section 4) is now "Any name you like". A sample name, above all one starting "University of", could steer what people call their place and take it to be. `name_is_example` compares with the new words.
+20. **A/B comparison:** the spec describes one design. Design A follows its look more closely than B does. See "A/B: the two designs".
 
 ## Open items
 

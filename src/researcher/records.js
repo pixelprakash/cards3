@@ -23,6 +23,11 @@ export function sameNames(sessions) {
 // what the list shows: a response nobody has reviewed is "To review" (analysis counts it until someone decides otherwise)
 export const statusLabel = (row) => (row.status === "include" && !row.reviewed ? "To review" : STATUS[row.status]);
 
+// The A/B comparison: "A" or "B" is the design a response began in. "mixed" means the person saw both, so it belongs
+// to neither side of a comparison. Responses from before the comparison have no record.
+export const designOf = (s) => (!s.design?.start ? "" : (s.design.seen || []).length > 1 ? "mixed" : s.design.start);
+export const DESIGN_NAMES = { A: "A (light)", B: "B (new)", mixed: "Saw both", "": "Not recorded" };
+
 export const reviewOf = (reviews, id) => reviews[id] || { id, status: "include", tags: [], note: "" };
 
 // "included" is what analysis counts; "all" is everything that is not in the bin
@@ -46,7 +51,7 @@ export function rowsOf(sessions, reviews) {
   const same = sameNames(sessions.filter((s) => reviewOf(reviews, s.id).status !== "bin"));
   return sessions.map((s) => {
     const r = reviewOf(reviews, s.id);
-    return { s, id: s.id, ref: refOf(s.id), name: nameOf(s), same: r.status === "bin" ? 0 : same(s), started: s.startedAt || "", event: s.event || "", role: s.role || "", device: s.device?.kind || "",
+    return { s, id: s.id, ref: refOf(s.id), design: designOf(s), name: nameOf(s), same: r.status === "bin" ? 0 : same(s), started: s.startedAt || "", event: s.event || "", role: s.role || "", device: s.device?.kind || "",
       finished: Boolean(s.submittedAt), furthest: s.furthest || "", minutes: minutes(s), status: r.status, tags: r.tags || [], note: r.note || "",
       reviewed: Boolean(reviews[s.id]), warnings: warningsOf(s) };
   });
@@ -59,6 +64,7 @@ export function filterRows(rows, f) {
     && (!f.progress || (f.progress === "finished") === r.finished)
     && (!f.event || (f.event === "(none)" ? !r.event : r.event === f.event))
     && (!f.role || r.role === f.role)
+    && (!f.design || (f.design === "none" ? !r.design : r.design === f.design))
     && (!f.attention || (f.attention === "new" ? !r.reviewed && r.status !== "bin" : r.warnings.length > 0))
     && (!q || [r.name, r.ref, r.tags.join(" "), r.note, typedWords(r.s)].some((v) => v.toLowerCase().includes(q))));
 }

@@ -66,10 +66,36 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.onbeforeunload = null; addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true);" });
 
-  await test("a whole journey at phone size: every screen fits, the answers arrive, no errors", async () => {
-    await open("/"); await on(`localStorage.clear()`); await reload();
-    await on(`press('Begin')`);
-    const seen = [], sideways = [];
+  // A real click, where a finger or a mouse would land: it fails if anything else is lying over the control.
+  const tap = async (finder, what = finder) => {
+    const at = await on(`const el = ${finder}; if (!el) return null; el.scrollIntoView({ block: 'center' }); await W(140);
+      const face = el.matches('input') ? el.closest('label') || el : el; const r = face.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y);
+      return { x, y, clear: !!hit && (face === hit || face.contains(hit)), by: hit ? hit.tagName + '.' + String(hit.className) : 'nothing' };`);
+    assert.ok(at, `there is nothing to tap: ${what}`);
+    assert.ok(at.clear, `${what} is covered by ${at.by}`);
+    for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 });
+  };
+  // how a choice looks: the colours of the thing that shows it (and of the pill round it, if it has one)
+  const looks = (finder) => on(`const el = ${finder}; const one = (e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor, c.borderTopWidth, c.boxShadow, c.color].join('|'); }; const wrap = el.closest('.chip-wrap'); return one(el) + (wrap ? ' / ' + one(wrap) : '');`);
+  // a tick box or a dot has to stand out from the page once it is chosen (3:1, WCAG 1.4.11)
+  const standsOut = (finder) => on(`const c = getComputedStyle(${finder}).backgroundColor.match(/[\\d.]+/g).map(Number); const L = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }; return c.length === 4 && c[3] < 0.5 ? 1 : (1.05) / (L(c) + 0.05);`);
+
+  const journey = async (design, size) => {
+    const phone = size === "phone";
+    await send("Emulation.setDeviceMetricsOverride", phone ? { width: 360, height: 740, deviceScaleFactor: 2, mobile: true } : { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: `${BASE}/manifest.webmanifest` }); await sleep(600); await page(`localStorage.clear()`);
+    await open(`/?design=${design.toLowerCase()}`);
+    assert.equal(await on(`return document.documentElement.dataset.design`), design);
+    await sleep(500);
+    await tap(`QA('button.begin')[0]`, "Begin");
+    const seen = [], sideways = [], unseen = [];
+    // choose something, and make sure it can be seen that it was chosen
+    const choose = async (control, face, label, box = false) => {
+      const before = await looks(face);
+      await tap(control, label); await sleep(450); await on(`document.activeElement?.blur?.(); await W(250)`);
+      if ((await looks(face)) === before) unseen.push(`${label}: looks the same after choosing`);
+      if (box && (await standsOut(face)) < 3) unseen.push(`${label}: the chosen mark does not stand out`);
+    };
     for (let step = 0; step < 60; step++) {
       await sleep(550);
       const now = await on(`return at()`);
@@ -77,23 +103,72 @@ try {
       if (!seen.includes(now)) seen.push(now);
       const over = await on(`return document.documentElement.scrollWidth - document.documentElement.clientWidth`);
       if (over > 0) sideways.push(`${now} +${over}px`);
-      if (now === "S17") { await on(`Q('.halfway .btn.ghost').click()`); continue; }
-      await on(`
-        const id = at();
-        if (id === 'S02') { const c = Q('.check input'); if (!c.checked) c.click(); }
-        if (id === 'S03') type(Q('.screen input.field'), 'River School');
-        if (id === 'S04') type(Q('.screen textarea'), 'Learning by doing things together');
-        if (['S05','S06','S08','S10','S13','S15','S18','S22'].includes(id)) { const c = Q('.cards .card'); if (c.getAttribute('aria-checked') !== 'true') c.click(); }
-        if (id === 'S30') { const plus = QA('.stepper').map((s) => s.querySelectorAll('button')[1]); for (let k = 0; k < 20; k++) { plus[k % 6].click(); await W(25); } }
-        if (id === 'S35') { const c = Q('.chips .chip'); c.click(); }
-        if (id === 'S36' || id === 'S37') for (const f of QA('.stmt')) { f.querySelectorAll('input')[3].click(); await W(30); }
-        await W(450); Q('.btn.go')?.click();`);
+      if (now === "S17") { await tap(`Q('.halfway .btn.ghost')`, "S17 Add more detail"); continue; }
+      if (now === "S02" && !(await on(`return Q('.check input').checked`))) {
+        await choose(`Q('.check input')`, `Q('.check .box')`, "S02 I am 18 or older", true);
+        assert.equal(await on(`return Q('.check input').checked`), true, "the consent box is ticked");
+        await choose(`QA('.role .chip')[0]`, `QA('.role .chip')[0]`, "S02 role");
+      }
+      if (now === "S03") await on(`type(Q('.screen input.field'), 'River School')`);
+      if (now === "S04") await on(`type(Q('.screen textarea'), 'Learning by doing things together')`);
+      if (["S05", "S06", "S08", "S10", "S13", "S15", "S18", "S22"].includes(now) && (await on(`return Q('.cards .card').getAttribute('aria-checked') !== 'true'`))) await choose(`Q('.cards .card')`, `Q('.cards .card')`, `${now} first answer`);
+      if (now === "S30") for (let k = 0; k < 20; k++) { await tap(`QA('.stepper')[${k % 6}].querySelectorAll('button')[1]`, "S30 add a token"); await sleep(40); }
+      if (now === "S35") await choose(`Q('.chips .chip')`, `Q('.chips .chip')`, "S35 who starts it");
+      if (now === "S36" || now === "S37") {
+        const n = await on(`return QA('.stmt').length`);
+        assert.equal(n, 6, `${now} shows six statements`);
+        for (let i = 0; i < n; i++) await choose(`QA('.stmt')[${i}].querySelectorAll('input')[3]`, `QA('.stmt')[${i}].querySelectorAll('.r')[3]`, `${now} statement ${i + 1}`, true);
+      }
+      await sleep(500);
+      await tap(`Q('.btn.go')`, `${now} Next`);
     }
     assert.equal(await on(`return at()`), "S42", `stopped after ${seen.join(" ")}`);
+    assert.deepEqual(unseen, []);
     assert.deepEqual(sideways, []);
     await until("the receipt", () => on(`return Q('.receipt')?.textContent.includes('reached the research team')`));
-    const mine = (await session()).id;
-    assert.ok((await serverSessions()).find((s) => s.id === mine)?.submittedAt, "this session is on the server, submitted");
+    const s = await session();
+    const sent = (await serverSessions()).find((x) => x.id === s.id);
+    assert.ok(sent?.submittedAt, "this response is on the server, submitted");
+    assert.deepEqual([sent.consent?.ok, sent.design?.start, sent.design?.how, Object.keys(sent.a.S36 || {}).length, Object.keys(sent.a.S37 || {}).length], [true, design, "link", 6, 6], "consent, design and all twelve statements arrived");
+    assert.ok(seen.length >= 25, `the long path was taken (${seen.length} screens)`);
+    // the postcard can be taken away, as a picture and as a PDF
+    await page(`window.files = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.lastBlob = b; return make(b); }; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { files.push({ name: this.download, size: window.lastBlob.size }); return; } return click.call(this); };`);
+    for (const [i, kind] of ["png", "pdf"].entries()) {
+      await until("the Download postcard button", () => on(`return QA('button').some((b) => b.textContent.trim().startsWith('Download postcard'))`));
+      await tap(`QA('button').find((b) => b.textContent.trim().startsWith('Download postcard'))`, "Download postcard"); await sleep(700);
+      await tap(`QA('dialog[open] button').find((b) => b.textContent.trim().toLowerCase().includes('${kind}'))`, `download as ${kind}`);
+      await until(`the ${kind} file`, () => page(`return window.files.length > ${i}`), 30_000);
+      await sleep(600);
+      if (await on(`return !!Q('dialog[open]')`)) await on(`Q('dialog[open]').close(); await W(300)`);
+    }
+    const files = await page(`return window.files`);
+    assert.ok(files[0].name.endsWith(".png") && files[1].name.endsWith(".pdf") && files.every((f) => f.size > 40_000), JSON.stringify(files));
+  };
+
+  for (const [design, size] of [["B", "phone"], ["A", "phone"], ["A", "laptop"], ["B", "laptop"]]) {
+    await test(`a whole journey in design ${design} on a ${size}, with real clicks: every choice shows, every screen fits, the answers arrive`, () => journey(design, size));
+  }
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  await page(`localStorage.clear()`);
+
+  await test("every kind of choice looks chosen, in both designs", async () => {
+    const unseen = [];
+    // [what, screen, the thing tapped, the thing that shows it, is it a mark that must stand out]
+    for (const design of ["A", "B"]) for (const [what, screen, control, face, mark] of [
+      ["consent box", "S02", `Q('.check input')`, `Q('.check .box')`, true], ["answer card", "S06", `Q('.cards .card')`, `Q('.cards .card')`], ["yes or no", "S07", `Q('.yn .btn')`, `Q('.yn .btn')`],
+      ["assessment chip", "S19", `Q('.chips .chip[aria-checked]')`, `Q('.chips .chip[aria-checked]')`], ["keep, change, drop", "S31", `Q('.s3')`, `Q('.s3')`], ["tension", "S33", `Q('.chips .chip')`, `Q('.chips .chip')`],
+      ["how it begins", "S35", `Q('.chips .chip[aria-checked]')`, `Q('.chips .chip[aria-checked]')`], ["statement", "S36", `Q('.opt5 input')`, `Q('.opt5 .r')`, true],
+    ]) {
+      await seed({ furthest: screen === "S02" ? "S02" : "S40", a: { S17: { path: "DETAIL" } }, ...(screen === "S02" ? { consent: null } : {}) });
+      await page(`localStorage.setItem('ib.design.v1', JSON.stringify({ look: '${design}', how: 'switch' }))`);
+      await open(`/#/s/${screen}`);
+      const before = await looks(face);
+      await tap(control, `${design} ${what}`); await sleep(600); await on(`document.activeElement?.blur?.(); await W(300)`);
+      if ((await looks(face)) === before) unseen.push(`${design} ${what}: looks the same`);
+      if (mark && (await standsOut(face)) < 3) unseen.push(`${design} ${what}: the mark does not stand out`);
+    }
+    assert.deepEqual(unseen, []);
+    await page(`localStorage.clear()`);
   });
 
   await test("the learning moment: the footer button walks through its four parts before leaving", async () => {
@@ -317,6 +392,43 @@ try {
     assert.equal(await on(`const c=Q('.hero-two'); const a=c.toDataURL(); await W(900); return a===c.toDataURL()`), true);
     await send("Emulation.setEmulatedMedia", { features: [] });
     await on(`localStorage.clear()`);
+  });
+
+  await test("A/B: the switch changes only the look, keeps the answers, and the response records both designs", async () => {
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+    await send("Page.navigate", { url: `${BASE}/manifest.webmanifest` }); await sleep(700); await page(`localStorage.clear()`);
+    await open("/?design=a");
+    const state = () => on(`return { design: document.documentElement.dataset.design, art: !!Q('.world.light img'), switch: QA('.ab-seg [aria-pressed=true]').map((b)=>b.textContent.trim()), picker: !!Q('.hero-switch'), sideways: document.documentElement.scrollWidth-document.documentElement.clientWidth }`);
+    assert.deepEqual(await state(), { design: "A", art: true, switch: ["A Light"], picker: false, sideways: 0 });
+    // every painting the light design can ask for is there
+    assert.deepEqual(await page(`const m = await import('/src/components/LightArt.jsx'); const { TOPICS } = await import('/src/content/screens.js'); const ids = [...new Set([...TOPICS.flatMap((t) => t.screens).map((s) => m.paintingURL(s)), ...TOPICS.map((t) => m.paintingURL(t.id)), ...['launch','opening','study','halfway','alive','offline'].map((x) => m.paintingURL(x)), '/img/light/postcard-sky.webp', '/img/light/stamp.webp'])];
+      const bad = []; for (const u of ids) await new Promise((res) => { const i = new Image(); i.onload = res; i.onerror = () => { bad.push(u); res(); }; i.src = u; }); return bad;`), []);
+    await seed({ furthest: "S04", design: { start: "A", how: "link", seen: ["A"], opening: 0 }, a: { S04: { text: "kept through the switch" } } });
+    await page(`localStorage.setItem('ib.design.v1', JSON.stringify({ look: 'A', how: 'link' }))`);
+    await open("/#/s/S04");
+    const there = () => on(`return { words: Q('.screen textarea').value, design: document.documentElement.dataset.design, band: !!Q('.band .world.light') }`);
+    assert.deepEqual(await there(), { words: "kept through the switch", design: "A", band: true });
+    await on(`QA('.ab-seg button')[1].click()`); await sleep(600);
+    assert.deepEqual(await there(), { words: "kept through the switch", design: "B", band: false });
+    assert.deepEqual((await session()).design, { start: "A", how: "link", seen: ["A", "B"], opening: 0 });
+    // the server keeps it with the response
+    const mine = (await session()).id;
+    await until("the record on the server", async () => (await serverSessions()).find((s) => s.id === mine)?.design?.seen?.length === 2, 20_000);
+    // every screen of the light design fits a phone, and its postcard is drawn
+    await on(`QA('.ab-seg button')[0].click()`); await sleep(300);
+    const sideways = [];
+    for (const screen of ["S02", "S06", "S14", "S19", "S30", "S31", "S33", "S36", "S40"]) {
+      await seed({ furthest: "S40", a: { S17: { path: "DETAIL" } } }); await page(`localStorage.setItem('ib.design.v1', JSON.stringify({ look: 'A', how: 'switch' }))`);
+      await open(`/#/s/${screen}`); const over = await on(`return document.documentElement.scrollWidth - document.documentElement.clientWidth`); if (over > 0) sideways.push(`${screen} +${over}`);
+    }
+    assert.deepEqual(sideways, []);
+    await until("the light postcard", () => on(`return QA('canvas.pc').length > 0 && !Q('.pc-wrap[aria-busy=true]')`));
+    // a first visit with the switch showing starts with the new design, and says it was the default
+    await send("Page.navigate", { url: `${BASE}/manifest.webmanifest` }); await sleep(700); await page(`localStorage.clear()`);
+    await open("/"); assert.equal((await state()).design, "B");
+    await on(`press('Begin')`); await sleep(900);
+    assert.deepEqual((await session()).design, { start: "B", how: "default", seen: ["B"], opening: 4 });
+    await page(`localStorage.clear()`);
   });
 
   await test("password guessing is cut off", async () => {

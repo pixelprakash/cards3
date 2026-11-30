@@ -159,7 +159,7 @@ dialog.sheet { background: var(--paper); border-radius: var(--r-m); box-shadow: 
 /* ---------- phones: the picture is a print laid across the top of the page ---------- */
 @media (max-width: 999px) {
   .band { margin: 8px 10px calc(8px - var(--H)); height: calc(var(--H) - 16px); border: 5px solid #fff; box-shadow: 0 1px 0 #C9BFA8, 0 4px 0 rgba(20, 25, 58, 0.12); -webkit-mask-image: none; mask-image: none; }
-  .screen:not(.noband) > .body { padding-top: calc(var(--H) + 6px); }
+  .screen:not(.noband):not(.alive) > .body { padding-top: calc(var(--H) + 6px); }   /* the ending's picture takes its own room */
   .hero { margin: 8px 10px 0; border: 5px solid #fff; box-shadow: 0 4px 0 rgba(20, 25, 58, 0.12); -webkit-mask-image: none; mask-image: none; }
 }
 .halfway-art { border-radius: 0; border: 8px solid #fff; box-shadow: 0 5px 0 rgba(20, 25, 58, 0.14); }

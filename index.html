@@ -26,7 +26,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       // Someone coming back, or opening a screen directly, must not see the landing page flash before their screen appears.
-      try { var s = JSON.parse(localStorage.getItem("ib.session.v1") || "null"); if (location.hash.indexOf("#/s/") === 0 || (s && s.furthest && s.furthest !== "S01")) document.documentElement.className = "resume"; } catch (e) {}
+      // Nor must someone with the light design see the other one flash first.
+      try { var s = JSON.parse(localStorage.getItem("ib.session.v1") || "null"), d = JSON.parse(localStorage.getItem("ib.design.v1") || "null"); if (location.hash.indexOf("#/s/") === 0 || (s && s.furthest && s.furthest !== "S01") || /[?&]design=a/i.test(location.search) || (d && d.look === "A")) document.documentElement.className = "resume"; } catch (e) {}
     </script>
     <style>html { background: #fff; } html.resume #root { visibility: hidden; }
       #boot { display: none; } html.resume #boot { display: grid; position: fixed; inset: 0; place-content: center; justify-items: center; animation: boot-in .2s .15s both; }

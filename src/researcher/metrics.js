@@ -2,6 +2,7 @@
 import { ASSESSMENT, BEGINS, CHOICE, JARS, ORDER, PRACTICES, STATEMENTS, TENSIONS } from "../content/screens.js";
 import { idx } from "../flow/flow.js";
 import { wide } from "./data.js";
+import { designOf } from "./records.js";
 
 const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
 const median = (a) => { const v = a.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); if (!v.length) return 0; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
@@ -32,6 +33,22 @@ export function overview(list) {
     funnel,
   };
 }
+
+// The A/B comparison: the same measures for each design, side by side. Someone who saw both is counted apart.
+// `random` is how many in a row were given their design by chance, which is what a fair comparison needs.
+export function designs(list) {
+  const row = (key) => {
+    const mine = list.filter((s) => designOf(s) === key), o = overview(mine);
+    return { key, random: mine.filter((s) => s.design?.how === "random").length, started: o.started, consented: o.consented, halfway: o.halfway, finished: o.submitted, completion: o.completion, minutes: o.medianMinutes };
+  };
+  const rows = ["A", "B", "mixed", ""].map(row).filter((r) => r.started || r.key === "A" || r.key === "B");
+  const compared = rows.filter((r) => r.key === "A" || r.key === "B");
+  const total = compared.reduce((t, r) => t + r.started, 0);
+  return { rows, recorded: list.some((s) => s.design), fair: total > 0 && compared.every((r) => r.random === r.started) };
+}
+export const FAIRNESS = (d) => (d.fair
+  ? "Every response in A and B was given its design by chance, so the two can be compared. With small numbers, differences can still be chance."
+  : "Not a fair comparison yet: some or all of these people did not get their design by chance (they used the switch, a link, or the starting design), so a difference may come from who chose what. For a fair test, set the design mode to split.");
 
 // a choice question: how many picked each option, among those who answered it
 export function choice(list, id) {

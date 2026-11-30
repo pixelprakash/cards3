@@ -5,7 +5,7 @@ import * as M from "../metrics.js";
 import { SCREEN_NAMES } from "../metrics.js";
 import { optLabel } from "../data.js";
 import { wordsDoc } from "../documents.js";
-import { ROLE_NAMES, refOf } from "../records.js";
+import { DESIGN_NAMES, ROLE_NAMES, refOf } from "../records.js";
 import { DocButtons } from "../ui.jsx";
 
 const Bar = ({ value, of, label, n, note }) => (
@@ -19,6 +19,7 @@ const Wide = ({ label, children }) => (<><div className="wide" role="region" ari
 
 export function Overview({ list }) {
   const o = useMemo(() => M.overview(list), [list]);
+  const ab = useMemo(() => M.designs(list), [list]);
   const lost = o.funnel.map((f, i) => (i < o.funnel.length - 1 ? f.n - o.funnel[i + 1].n : 0));
   const biggest = [...lost].sort((a, b) => b - a)[2] || 1;   // the three largest drops are marked
   const split = (rows, of, name) => <ul className="bars">{rows.map(([k, n]) => <Bar key={k} value={n} of={of} label={name(k)} />)}</ul>;
@@ -28,6 +29,14 @@ export function Overview({ list }) {
         <Stat k="Started" v={o.started} /><Stat k="Agreed to take part" v={o.consented} /><Stat k="Reached halfway" v={o.halfway} sub={`${M.pct(o.halfway, o.consented)}% of those who agreed`} />
         <Stat k="Finished" v={o.submitted} sub={`${o.completion}% of those who agreed`} /><Stat k="Median time" v={`${o.medianMinutes} min`} sub="of those who finished" /><Stat k="Chose more detail" v={o.detail} sub="the S18–S29 path" />
       </div>
+      {ab.recorded && (
+        <div className="ab-card">
+          <Card title="Designs A and B" sub={M.FAIRNESS(ab)}>
+            <Wide label="Designs A and B"><table className="tbl"><thead><tr><th scope="col">Design</th><th scope="col">Started</th><th scope="col">Given by chance</th><th scope="col">Agreed</th><th scope="col">Reached halfway</th><th scope="col">Finished</th><th scope="col">Median minutes</th></tr></thead>
+              <tbody>{ab.rows.map((r) => <tr key={r.key || "none"}><th scope="row">{DESIGN_NAMES[r.key]}</th><td>{r.started}</td><td>{r.random}</td><td>{r.consented}</td><td>{r.halfway}</td><td>{r.finished} · {r.completion}%</td><td>{r.finished ? r.minutes : "–"}</td></tr>)}</tbody></table></Wide>
+          </Card>
+        </div>
+      )}
       <div className="grid2">
         <Card title="Where people stopped" sub="Each bar is the share of everyone who started who reached that screen. “Stopped here” counts those who got no further.">
           <ul className="bars funnel">{o.funnel.map((f, i) => <Bar key={f.id} value={f.n} of={o.started} label={`${f.id} ${SCREEN_NAMES[f.id] || ""}`} n={f.n} note={lost[i] > 0 ? <span className={`lost${lost[i] >= biggest ? " big" : ""}`}>{lost[i]} stopped here</span> : null} />)}</ul>

@@ -16,6 +16,11 @@ try {
   let html = readFileSync("dist/index.html", "utf8");
   if (!html.includes("<!--app-->")) throw new Error("dist/index.html has no <!--app--> marker");
   html = html.replace("<!--app-->", () => landing);
+  const { DESIGN } = await server.ssrLoadModule("/src/content/landing.js");
+  if (DESIGN.mode === "split") {   // hidden until the app has chosen, so nobody glimpses the design that is not theirs
+    if (!html.includes('<html lang="en">')) throw new Error("dist/index.html has no <html> tag to mark");
+    html = html.replace('<html lang="en">', '<html lang="en" class="resume">');
+  }
 
   // structured data: only what the landing page itself says
   const data = {

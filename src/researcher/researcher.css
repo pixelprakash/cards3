@@ -263,6 +263,8 @@ details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); f
   .stm td[data-label="n"], .stm td[data-label="Mean"], .stm td[data-label="SD"] { grid-column: span 5; }
 }
 
+.ab-card { margin-bottom: 16px; }
+
 html { scroll-padding-top: 70px; }
 @media (min-width: 1000px) { html { font-size: 106.25%; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

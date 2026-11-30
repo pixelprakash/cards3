@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from "../router.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 import { nextOf, prevOf, topicOf, stageOf, sceneFor, landmarks } from "../flow/flow.js";
 import World from "./World.jsx";
+import { useDesign } from "../state/design.js";
+import { hasPainting } from "./LightArt.jsx";
 import { useFreshLandmarks, useWide } from "../hooks.js";
 import { check, hasAnswer, REQUIRED_SCREENS, RULES } from "../flow/required.js";
 import { BAND, CHOICE, TOPICS } from "../content/screens.js";
@@ -24,11 +26,12 @@ let movedAt = 0;   // a quick double tap must not press Next on the screen that 
 function retrigger(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
 // The place, above the question on a phone. It scrolls away with the page: no script runs while scrolling.
-function Band({ id, done }) {
+function Band({ id, done, light }) {
   const fresh = useFreshLandmarks(done, id);
+  const scene = light && hasPainting(id) ? id : sceneFor(id);   // design A has a painting of its own for each screen
   return (
     <div className="band">
-      <World key={sceneFor(id)} scene={sceneFor(id)} done={done} fresh={fresh} />
+      <World key={scene} scene={scene} done={done} fresh={fresh} />
     </div>
   );
 }
@@ -41,6 +44,8 @@ export default function Frame({
   const { state } = useLocation();
   const reduce = useReducedMotion();
   const wide = useWide();
+  const light = useDesign().look === "A";
+  const pictureBand = !noBand && (!wide || light);   // design A keeps the painting above the question on every screen size
   const [hint, setHint] = useState("");
   const btn = useRef(null), bodyEl = useRef(null);
   const [arrival, setArrival] = useState("");
@@ -139,8 +144,8 @@ export default function Frame({
   const ctx = { next, skip, back, go, setHint, hint };
   return (
     <FrameCtx.Provider value={ctx}>
-      <section className={`screen ${noBand || wide ? "noband" : ""} ${bodyClass}`} style={{ "--share": BAND[band] }} data-screen={id} aria-labelledby="q" key={id}>
-        {!noBand && !wide && <Band id={id} done={landmarks(session)} />}
+      <section className={`screen ${pictureBand ? "" : "noband"} ${bodyClass}`} style={{ "--share": BAND[band] }} data-screen={id} aria-labelledby="q" key={id}>
+        {pictureBand && <Band id={id} done={landmarks(session)} light={light} />}
           {arrival && <p className="arrival" role="status">{arrival}</p>}
         <div className="body" ref={bodyEl}>{children}</div>
         {footer && (

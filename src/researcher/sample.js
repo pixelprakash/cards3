@@ -2,7 +2,7 @@
 import { BEGINS, CHOICE, JARS, PRACTICES, STATEMENTS, TENSIONS, ASSESSMENT, ORDER } from "../content/screens.js";
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const NAMES = ["The River Commons", "Open Field University", "Night School of Small Things", "Kalari Labs", "Cloudbridge Learning Network", "University of Elsewhere", "The Seed Library", "Slow College", "Harbour Studio", "The Long Table"];
+const NAMES = ["The River Commons", "Open Field University", "Night School of Small Things", "Kalari Labs", "Cloudbridge Learning Network", "The Hillside Collective", "The Seed Library", "Slow College", "Harbour Studio", "The Long Table"];
 const WORDS = ["Learning happens beside the river and in the market.", "A place where I can learn from my neighbours.", "Unlike today's colleges, here I decide what to study.", "Everyone teaches one season.", "No exams, only public showings.", "A school that follows the monsoon."];
 const EVENTS = ["AIU-2026-DEL", "AIU-2026-DEL", "ICDE-2026-HYD", ""];
 
@@ -35,7 +35,7 @@ export function makeSamples(n = 60) {
     if (upTo("S40")) a.S40 = { headline: pick(WORDS), headlineUsed: pick(WORDS), fallback: false };
     const name = pick(NAMES);
     out.push({
-      v: 1, id, event: pick(EVENTS), instrument: "v3.0", promptVersion: "P1", startedAt: new Date(t0).toISOString(), updatedAt: new Date(t0 + 1_500_000).toISOString(),
+      v: 1, id, design: ((d) => ({ start: d, how: "random", seen: [d], opening: d === "B" ? 4 : 0 }))(k % 2 ? "A" : "B"), event: pick(EVENTS), instrument: "v3.0", promptVersion: "P1", startedAt: new Date(t0).toISOString(), updatedAt: new Date(t0 + 1_500_000).toISOString(),
       submittedAt: done ? new Date(t0 + (20 + r() * 18) * 60000).toISOString() : null, furthest,
       device: { kind: pick(["phone", "phone", "desktop", "tablet"]), width: 390, height: 800 }, devices: [], consent: { ok: true, time: new Date(t0).toISOString() }, role: pick(["STU", "FAC", "ADM", "POL", "OTH"]),
       name: { first: name, final: name, changed: false, example: false }, a, para: { screens: Object.fromEntries(ORDER.slice(0, reach + 1).map((sid) => [sid, { ms: Math.round(4000 + r() * 40000), visits: 1, skips: r() < 0.1 ? 1 : 0, changes: Math.floor(r() * 5), vtaps: r() < 0.1 ? 1 : 0 }])), saveFail: r() < 0.05 ? 1 : 0, resumes: 0 },

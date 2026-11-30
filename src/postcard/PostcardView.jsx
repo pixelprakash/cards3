@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { drawBack, drawFront, resolve } from "./compose.js";
 import { displayName } from "../state/model.js";
 import Loader from "../components/Loader.jsx";
+import { useDesign } from "../state/design.js";
 
 // Draws the front (from the answers) and the back (headline, stamp, postmark, address lines) on two canvases.
 // `side` is which one is on show; both stay mounted so a download can use them.
@@ -10,9 +11,10 @@ export function usePostcard(session, headline) {
   const [front, setFront] = useState(null);
   const name = displayName(session);
   const combo = resolve(session);
-  const key = JSON.stringify([name, combo]);
+  const { look } = useDesign();   // each design draws its own postcard
+  const key = JSON.stringify([name, combo, look]);
   useEffect(() => { let live = true; drawFront(name, combo).then((c) => { if (live) setFront(c); }).catch(() => {}); return () => { live = false; }; /* eslint-disable-next-line */ }, [key]);
-  useEffect(() => { if (back.current) drawBack(back.current, name, headline).catch(() => {}); }, [name, headline]);
+  useEffect(() => { if (back.current) drawBack(back.current, name, headline).catch(() => {}); }, [name, headline, look]);
   return { back, front, combo };
 }
 

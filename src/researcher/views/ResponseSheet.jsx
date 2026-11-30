@@ -1,7 +1,7 @@
 // One response, opened at the side: the research team's review (which can be changed) above the participant's answers
 // (which cannot).
 import { useEffect, useMemo, useState } from "react";
-import { ROLE_NAMES, STATUS, readable, stoppedAt } from "../records.js";
+import { DESIGN_NAMES, ROLE_NAMES, STATUS, readable, stoppedAt } from "../records.js";
 import { labelOf, reviewColumns, wide } from "../data.js";
 import { responseDoc } from "../documents.js";
 import { save } from "../exports.js";
@@ -73,6 +73,7 @@ export default function ResponseSheet({ row, actions, onClose, onClosed, onDirty
               <div><dt>Progress</dt><dd>{row.finished ? `Finished ${when(row.s.submittedAt)}` : `Stopped: ${stoppedAt(row.furthest)}`}</dd></div>
               <div><dt>Role</dt><dd>{ROLE_NAMES[row.role] || "–"}</dd></div>
               <div><dt>Event</dt><dd>{row.event || "–"}</dd></div>
+              <div><dt>Design (A/B)</dt><dd>{DESIGN_NAMES[row.design]}</dd></div>
               <div><dt>Device</dt><dd>{row.device || "–"}</dd></div>
               <div><dt>Minutes on screens</dt><dd>{row.minutes || "–"}</dd></div>
             </dl>

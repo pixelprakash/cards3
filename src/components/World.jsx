@@ -1,5 +1,7 @@
 import { useId, useMemo } from "react";
 import { ALT, iconSVG, sceneSVG } from "../art/scene.js";
+import { useDesign } from "../state/design.js";
+import { paintingAlt, paintingURL } from "./LightArt.jsx";
 
 // One place in the visual world. The art is generated from fixed code (never from what anyone typed),
 // so setting it as markup is safe.
@@ -9,13 +11,18 @@ export default function World({ scene, done = [], fresh = [], className = "", de
   const key = done.join(",");
   const news = fresh.join(",");
   const html = useMemo(() => ({ __html: sceneSVG(scene, { uid: id, done: key ? key.split(",") : [], fresh: news ? news.split(",") : [], title: decorative ? "" : ALT[scene] || "" }) }), [scene, key, news, id, decorative]);
-  return <div className={`world ${className}`} dangerouslySetInnerHTML={html} />;
+  const light = useDesign().look === "A";
+  // two different elements, so that switching replaces the whole picture
+  if (light) return <div className={`world light ${className}`} key="a"><img src={paintingURL(scene)} alt={decorative ? "" : paintingAlt(scene)} width="1000" height="1000" decoding="async" /></div>;
+  return <div className={`world ${className}`} key="b" dangerouslySetInnerHTML={html} />;
 }
 
 export function PlaceIcon({ scene, className = "" }) {
   const auto = useId();
   const html = useMemo(() => ({ __html: iconSVG(scene, { uid: `i${String(auto).replace(/[^A-Za-z0-9]/g, "")}` }) }), [scene, auto]);
-  return <span className={`place-icon ${className}`} dangerouslySetInnerHTML={html} />;
+  const light = useDesign().look === "A";
+  if (light) return <span className={`place-icon light ${className}`} key="a"><img src={paintingURL(scene)} alt="" width="64" height="64" loading="lazy" /></span>;
+  return <span className={`place-icon ${className}`} key="b" dangerouslySetInnerHTML={html} />;
 }
 
 export function BrandMark({ light = false }) {

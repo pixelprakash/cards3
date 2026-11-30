@@ -5,7 +5,7 @@
 //         bullets { items } · table { head?, rows, widths } (widths are shares of the line) · break
 import { SCREEN_NAMES } from "./metrics.js";
 import * as M from "./metrics.js";
-import { ROLE_NAMES, readable, statusLabel, stoppedAt } from "./records.js";
+import { DESIGN_NAMES, ROLE_NAMES, readable, statusLabel, stoppedAt } from "./records.js";
 import { codebook } from "./codebook.js";
 import { optLabel } from "./data.js";
 import { CHOICE } from "../content/screens.js";
@@ -37,7 +37,7 @@ export function responseBlocks(row, { review = true } = {}) {
   const out = [h1(row.name || "No name yet")];
   out.push(facts([
     ["Reference", row.ref], ["Started", date(row.started)], ["Progress", progressOf(row)], ["Role", ROLE_NAMES[row.role] || "–"],
-    ["Event", row.event || "–"], ["Device", row.device || "–"], ["Minutes on screens", row.minutes || "–"],
+    ["Event", row.event || "–"], ["Design (A/B)", DESIGN_NAMES[row.design]], ["Device", row.device || "–"], ["Minutes on screens", row.minutes || "–"],
   ]));
   if (review) {
     out.push(h3("Research team's review"));
@@ -98,6 +98,9 @@ export function reportDoc(sessions, { counts, unreviewed = 0 } = {}) {
   split("By event", o.byEvent, (k) => (k === "(none)" ? "No event tag" : k), o.started);
   split("By role", o.byRole, (k) => ROLE_NAMES[k] || "Not said", o.consented);
   split("By device", o.byDevice, (k) => (k === "(none)" ? "Not known" : k.replace(/^./, (c) => c.toUpperCase())), o.started);
+
+  const ab = M.designs(sessions);
+  if (ab.recorded) blocks.push(h2("Designs A and B"), p(M.FAIRNESS(ab), true), table(["Design", "Started", "Given by chance", "Agreed", "Reached halfway", "Finished", "Median minutes"], ab.rows.map((r) => [DESIGN_NAMES[r.key], r.started, r.random, r.consented, r.halfway, `${r.finished} (${r.completion}%)`, r.minutes]), [0.22, 0.11, 0.14, 0.11, 0.14, 0.15, 0.13]));
 
   blocks.push(h2("Where people stopped"), table(["Screen", "Reached", "Share of started", "Stopped here"], o.funnel.map((f, i) => [`${f.id} ${SCREEN_NAMES[f.id] || ""}`, f.n, share(f.n, o.started), i < o.funnel.length - 1 ? f.n - o.funnel[i + 1].n : "–"]), [0.46, 0.16, 0.2, 0.18]));
 

@@ -1,9 +1,12 @@
 import Frame, { useFrame } from "../components/Frame.jsx";
 import { useSession } from "../state/SessionContext.jsx";
 
-const EXAMPLE = "University of Elsewhere";
+// The grey words in the empty box. Not an example name: any sample, above all one starting "University of", would steer
+// what people call their place, and what they take it to be (it may be a network, a space or something new).
+// The spec's own example was "University of Elsewhere"; see README.
+const EXAMPLE = "Any name you like";
 
-// S03: working name. 2 to 46 characters. "University of Elsewhere" is grey placeholder text and is never saved as a name.
+// S03: working name. 2 to 46 characters. The grey placeholder is never saved as a name.
 function Field() {
   const { session, update, track } = useSession();
   const { next, hint } = useFrame();
