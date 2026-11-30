@@ -192,22 +192,22 @@ try {
     assert.ok(twins.every((t) => t.includes("Twin School") && t.includes("name shared with 1") && t.includes("To review")), "two of the same name are told apart");
 
     // working through the "to review" list: "Save and next" moves on, from the top, and says so on top of the panel
-    const moved = await ui(`row('R-000002').querySelector('.open-row').click(); await W(500); const first=Q('dialog.side .ref').textContent; Q('dialog.side .sheet-body').scrollTop=600; btn('Save and next',dlg()).click(); await W(900);
-      const t=Q('dialog.side .toast'); const r=t.getBoundingClientRect(); return { moved: Q('dialog.side .ref').textContent!==first, top: Q('dialog.side .sheet-body').scrollTop, seen: t.contains(document.elementFromPoint(r.left+30,r.top+r.height/2)) }`);
+    const moved = await ui(`row('R-000002').querySelector('.open-row').click(); await W(500); const first=Q('dialog.drawer .ref').textContent; Q('dialog.drawer .sheet-body').scrollTop=600; btn('Save and next',dlg()).click(); await W(900);
+      const t=Q('dialog.drawer .toast'); const r=t.getBoundingClientRect(); return { moved: Q('dialog.drawer .ref').textContent!==first, top: Q('dialog.drawer .sheet-body').scrollTop, seen: t.contains(document.elementFromPoint(r.left+30,r.top+r.height/2)) }`);
     assert.deepEqual(moved, { moved: true, top: 0, seen: true });
     // the browser's Back closes the open response and stays in the list
     assert.equal(await ui(`history.back(); await W(700); return !Q('dialog[open]') && location.hash`), "#responses");
 
     // a half-written note is not lost by accident
-    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); type(Q('dialog.side .review textarea'),'half written'); await W(150); btn('Close',dlg()).click(); await W(400);
-      const asked=dlg().textContent.includes('Leave without saving?'); btn('Cancel',dlg()).click(); await W(400); return asked && Q('dialog.side .review textarea').value`), "half written");
+    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); type(Q('dialog.drawer .review textarea'),'half written'); await W(150); btn('Close',dlg()).click(); await W(400);
+      const asked=dlg().textContent.includes('Leave without saving?'); btn('Cancel',dlg()).click(); await W(400); return asked && Q('dialog.drawer .review textarea').value`), "half written");
 
     // review: create, then update
-    await ui(`QA('dialog.side .choices-row input')[2].click(); type(Q('dialog.side .review input:not([type=radio])'),'pilot'); type(Q('dialog.side .review textarea'),'first note'); await W(150); btn('Mark as reviewed',dlg()).click(); await W(700);
-      type(Q('dialog.side .review textarea'),'corrected note'); await W(150); btn('Save review',dlg()).click(); await W(700); btn('Close',dlg()).click(); await W(300)`);
+    await ui(`QA('dialog.drawer .choices-row input')[2].click(); type(Q('dialog.drawer .review input:not([type=radio])'),'pilot'); type(Q('dialog.drawer .review textarea'),'first note'); await W(150); btn('Mark as reviewed',dlg()).click(); await W(700);
+      type(Q('dialog.drawer .review textarea'),'corrected note'); await W(150); btn('Save review',dlg()).click(); await W(700); btn('Close',dlg()).click(); await W(300)`);
     await send("Page.reload"); await sleep(500); await ready(".records");
     assert.match(await ui(`return row('R-000001').querySelector('[data-label=Review]').textContent`), /Test.*pilot/);
-    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); const v=Q('dialog.side .review textarea').value; const a=Q('dialog.side .stage').textContent; btn('Close',dlg()).click(); await W(300); return v + ' | ' + a.includes("the first twin's words")`), "corrected note | true");
+    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); const v=Q('dialog.drawer .review textarea').value; const a=Q('dialog.drawer .stage').textContent; btn('Close',dlg()).click(); await W(300); return v + ' | ' + a.includes("the first twin's words")`), "corrected note | true");
 
     // one tap changes several, one tap puts them back as they were (one reviewed, one not)
     await ui(`row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Mark as test',Q('.bulk')).click(); await W(800)`);
@@ -247,6 +247,10 @@ try {
     assert.match(await ui(`return Q('.checks').textContent`), /Database connected and writable/);
     await ui(`location.hash='#help'; await W(600); type(Q('.columns input'),'TOK_P'); await W(300)`);
     assert.match(await ui(`return Q('.cols').textContent`), /Tokens in People/);
+    // on every page, down to its end: no closed panel or pop-up is left showing, and a pop-up's text is full size
+    assert.deepEqual(await ui(`const bad=[]; for (const p of ['home','responses','events','emails','overview','questions','activities','statements','words','paradata','export','help','system']) { location.hash='#'+p; await W(450);
+      const shown=QA('dialog:not([open])').filter((d)=>d.getClientRects().length).length; if (shown) bad.push(p+': '+shown+' closed dialog showing'); } return bad;`), []);
+    assert.deepEqual(await ui(`location.hash='#events'; await W(500); btn('New event').click(); await W(400); const sizes=[getComputedStyle(dlg()).fontSize, getComputedStyle(document.body).fontSize]; btn('Cancel',dlg()).click(); await W(300); return sizes[0]===sizes[1]`), true);
     await ui(`btn('Sign out').click(); await W(800)`);
     assert.ok(await ui(`return !!Q('.signin')`));
     await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });

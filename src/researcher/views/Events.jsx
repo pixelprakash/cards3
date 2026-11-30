@@ -14,7 +14,7 @@ function Form({ editing, onClose, onSave }) {
   const field = (k) => ({ value: e[k], onChange: (x) => setE((v) => ({ ...v, [k]: x.target.value })) });
   const submit = async (ev) => { ev.preventDefault(); if (!e.code || bad) return; setBusy(true); const { isNew: _, ...clean } = e; if (await onSave(clean, isNew)) onClose(); setBusy(false); };
   return (
-    <Modal open={Boolean(editing)} onClose={onClose} label={isNew ? "New event" : "Edit event"} className="small">
+    <Modal open={Boolean(editing)} onClose={onClose} label={isNew ? "New event" : "Edit event"} className="popup">
       <form className="pad" onSubmit={submit}>
         <h2>{isNew ? "New event" : "Edit event"}</h2>
         <label className="field">Code<input {...field("code")} readOnly={!isNew} maxLength={40} placeholder="AIU-2026-DEL" required aria-invalid={bad || undefined} aria-describedby="code-help" /></label>

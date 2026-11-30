@@ -11,7 +11,7 @@ function Form({ editing, onClose, onSave }) {
   useEffect(() => { if (editing) { setEmail(editing.email || ""); setBusy(false); } }, [editing]);
   const submit = async (e) => { e.preventDefault(); if (!OK.test(email.trim())) return; setBusy(true); if (await onSave(editing.id, email.trim())) onClose(); setBusy(false); };
   return (
-    <Modal open={Boolean(editing)} onClose={onClose} label={editing?.id ? "Correct an address" : "Add an address"} className="small">
+    <Modal open={Boolean(editing)} onClose={onClose} label={editing?.id ? "Correct an address" : "Add an address"} className="popup">
       <form className="pad" onSubmit={submit}>
         <h2>{editing?.id ? "Correct an address" : "Add an address"}</h2>
         <label className="field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="off" /></label>

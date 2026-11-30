@@ -55,7 +55,7 @@ export default function ResponseSheet({ row, actions, onClose, onClosed, onDirty
   });
   const raw = () => save(new Blob([JSON.stringify({ ...row.s, review: reviewColumns(row.s, row.reviewed ? { [row.id]: row } : {}) }, null, 2)], { type: "application/json" }), `${row.ref}.json`);
   return (
-    <Modal open={Boolean(row)} onClose={onClose} label={row ? `Response ${row.ref}` : "Response"} className="side">
+    <Modal open={Boolean(row)} onClose={onClose} label={row ? `Response ${row.ref}` : "Response"} className="drawer">
       {row && (
         <div className="sheet-in">
           <div className="sheet-bar">

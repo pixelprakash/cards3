@@ -63,7 +63,7 @@ export function Confirm({ ask, onClose }) {
   const ready = !ask?.type || typed.trim().toUpperCase() === ask.type;
   const go = async (e) => { e.preventDefault(); if (!ready || busy) return; setBusy(true); const ok = await ask.run(); setBusy(false); if (ok !== false) onClose(); };
   return (
-    <Modal open={Boolean(ask)} onClose={onClose} label={ask?.title || "Confirm"} className="small">
+    <Modal open={Boolean(ask)} onClose={onClose} label={ask?.title || "Confirm"} className="popup">
       {ask && (
         <form className="pad" onSubmit={go}>
           <h2>{ask.title}</h2>
