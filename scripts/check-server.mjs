@@ -146,6 +146,17 @@ await t("a review changes only what is sent, never the answers, and goes when th
   assert.equal(await db.getSession("sreview0001"), null); assert.ok(!(await ctl(reviews, "GET")).body.reviews.some((x) => x.id === "sreview0001"));
 });
 
+await t("undo: a review can be taken away (back to not reviewed) without touching the answers, only by the team", async () => {
+  await send({ id: "sundo000001", rev: 1, set: { consent: { ok: true }, "a.S04": { text: "kept words" } } });
+  await ctl(reviews, "PUT", { ids: ["sundo000001"], status: "test" });
+  assert.equal((await ctl(reviews, "DELETE", { ids: ["sundo000001"] }, { cookie: "" })).code, 401);
+  assert.equal((await ctl(reviews, "DELETE", { ids: ["sundo000001"] }, { origin: "https://elsewhere.example" })).code, 403);
+  assert.equal((await ctl(reviews, "DELETE", { ids: [] })).code, 400);
+  assert.equal((await ctl(reviews, "DELETE", { ids: ["sundo000001"] })).body.removed, 1);
+  assert.ok(!(await ctl(reviews, "GET")).body.reviews.some((x) => x.id === "sundo000001"));
+  assert.equal((await db.getSession("sundo000001")).data.a.S04.text, "kept words");
+});
+
 await t("events can be created, read, corrected and deleted, and a code is used once", async () => {
   const e = { code: "AIU-2026-DEL", name: "AIU meet", held_on: "2026-12-04", notes: "" };
   assert.equal((await ctl(events, "POST", e)).code, 201); assert.equal((await ctl(events, "POST", e)).code, 409);

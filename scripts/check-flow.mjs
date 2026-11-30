@@ -2,7 +2,7 @@
 // the server's cleaning and merging, the exports, and that the content matches the handover pack. Run: npm run check
 import assert from "node:assert/strict";
 import { readdirSync, existsSync, readFileSync } from "node:fs";
-import { unzipSync } from "fflate";
+import { unzipSync, unzlibSync } from "fflate";
 import { createHash } from "node:crypto";
 import * as C from "../src/content/screens.js";
 import { addOwn, toggle, empty, badgeFor, columns } from "../src/flow/choice.js";
@@ -19,6 +19,9 @@ import { makeSamples } from "../src/researcher/sample.js";
 import * as M from "../src/researcher/metrics.js";
 import { toCsv, safeCell } from "../src/researcher/exports.js";
 import { buildXlsx } from "../src/researcher/xlsx.js";
+import * as DOCS from "../src/researcher/documents.js";
+import { renderDocx } from "../src/researcher/docx.js";
+import { renderPdf, wrap, plainFont } from "../src/researcher/pdfdoc.js";
 import { resolve } from "../src/postcard/compose.js";
 import { ratio, aa } from "../src/flow/contrast.js";
 import { facts } from "../src/summary/facts.js";
@@ -303,6 +306,69 @@ t("metrics agree with an independent count", () => {
 t("AI facts mention a familiar practice only when it was dropped or changed", () => {
   const s = filled(); s.a.S31 = { v: { LECT: "K", EXAM: "D", SEM: "C" }, how: { SEM: "shorter blocks" } };
   const f = facts(s).join("\n"); assert.ok(f.includes("dropped Exams and grades")); assert.ok(f.includes("changed Semesters and timetables")); assert.ok(!f.includes("Lectures"));
+});
+
+// the text inside a Word file, and inside a PDF's page streams (its text is written as hex)
+const docxText = (bytes) => new TextDecoder().decode(unzipSync(bytes)["word/document.xml"]);
+const pdfText = (bytes) => {
+  const b = Buffer.from(bytes), s = b.toString("latin1"), out = [];
+  for (const m of s.matchAll(/\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+    const start = m.index + m[0].length, ops = Buffer.from(unzlibSync(b.subarray(start, start + Number(m[1])))).toString("latin1");
+    for (const t of ops.matchAll(/<([0-9a-f]*)> Tj/g)) out.push(Buffer.from(t[1], "hex").toString("latin1"));
+  }
+  return out.join(" ");
+};
+// every number in the PDF's table of contents must point at the object it names, or readers call the file damaged
+const pdfSound = (bytes) => {
+  const s = Buffer.from(bytes).toString("latin1"), at = Number(/startxref\n(\d+)/.exec(s)[1]);
+  assert.ok(s.slice(at).startsWith("xref"));
+  const lines = s.slice(at).split("\n"), total = Number(lines[1].split(" ")[1]);
+  for (let i = 1; i < total; i++) assert.ok(s.slice(Number(lines[2 + i].slice(0, 10))).startsWith(`${i} 0 obj`), `object ${i}`);
+};
+
+t("documents: a response says the same things in Word and in PDF, and hostile text stays text", () => {
+  const list = makeSamples(40); const mine = list.find((x) => x.submittedAt);
+  mine.a.S04 = { text: "A <w:br/> & \"quoted\" wish with a broken \ud800 character) (and brackets \\ too" };
+  const row = rowsOf([mine], { [mine.id]: { id: mine.id, status: "include", tags: ["pilot"], note: "Our note" } })[0];
+  const doc = DOCS.responseDoc(row), word = docxText(renderDocx(doc)), pdf = renderPdf(doc); pdfSound(pdf);
+  const printed = pdfText(pdf);
+  for (const part of [row.ref, "Our note", "pilot", "Opening wish"]) { assert.ok(word.includes(part), `Word: ${part}`); assert.ok(printed.includes(part), `PDF: ${part}`); }
+  assert.ok(word.includes("&lt;w:br/&gt; &amp; &quot;quoted&quot;") && !word.includes("\ud800"));
+  assert.ok(printed.includes('A <w:br/> & "quoted" wish'));
+  assert.ok(!docxText(renderDocx(DOCS.responseDoc(row, { review: false }))).includes("Our note"), "the review can be left out");
+});
+t("documents: AI-written text is never passed off as the participant's words", () => {
+  const list = makeSamples(40); const w = M.words(list);
+  assert.ok(w.some((x) => x.ai) && w.filter((x) => x.field === "AI summary").every((x) => x.ai && /^AI description/.test(x.label)));
+  assert.ok(w.filter((x) => !x.ai).every((x) => !/^[A-Z]+(_[A-Z0-9a-z]+)+$/.test(x.label) && x.label !== x.field), "questions are named in words, not column codes");
+  const items = w.map((x) => ({ ...x, ref: "R-1" }));
+  assert.ok(docxText(renderDocx(DOCS.wordsDoc(items, { withAi: true }))).includes("[AI] "));
+  const all = list.filter((x) => x.ai).map((x) => x.ai.text);
+  const own = docxText(renderDocx(DOCS.wordsDoc(items.filter((x) => !x.ai))));
+  assert.ok(all.every((text) => !own.includes(text)));
+});
+t("documents: the report, all responses and the column guide are whole", () => {
+  const list = makeSamples(60);
+  const report = DOCS.reportDoc(list, { counts: { include: 60, exclude: 2, test: 1, bin: 3 }, unreviewed: 7 });
+  const word = docxText(renderDocx(report)), pdf = renderPdf(report); pdfSound(pdf);
+  for (const part of ["Summary report", "2 excluded, 1 marked as test, 3 in the bin", "have not been reviewed yet", "Where people stopped", "EEA (items 1 to 6)"]) { assert.ok(word.includes(part), part); assert.ok(pdfText(pdf).includes(part), part); }
+  assert.ok(pdfText(renderPdf(DOCS.reportDoc([]))).includes("No response is included."));
+  const rows = rowsOf(list, {}); const full = renderPdf(DOCS.responsesDoc(rows)); pdfSound(full);
+  const printed = pdfText(full); assert.ok(rows.every((r) => printed.includes(r.ref)), "no response is dropped");
+  assert.ok(docxText(renderDocx(DOCS.guideDoc())).includes("TRD_OPEN_lean"));
+});
+t("documents: PDF lines stay inside the page, and other scripts are drawn, not lost", () => {
+  assert.ok(wrap("x".repeat(400), 10, false, 100).every((line) => line.length < 30), "a very long word is cut");
+  assert.equal(plainFont("Café “quoted” – fine ↔ …"), true); assert.equal(plainFont("నది"), false); assert.equal(plainFont("grows 🌱"), false);
+  const asked = [];
+  const raster = (text, o) => { asked.push(text); return [{ jpeg: new Uint8Array([255, 216, 255, 217]), px: 3, py: 3, w: Math.min(30, o.width), h: 14 }]; };
+  const doc = { title: "తెలుగు", blocks: [{ t: "p", text: "నది పక్కన" }, { t: "table", head: ["A"], rows: [["सीखना"]], widths: [1] }, { t: "p", text: "plain" }] };
+  const pdf = renderPdf(doc, { raster }); pdfSound(pdf);
+  assert.deepEqual(asked, ["నది పక్కన", "सीखना"]);
+  assert.equal(Buffer.from(pdf).toString("latin1").match(/\/Subtype \/Image/g).length, 2);
+  assert.ok(docxText(renderDocx(doc)).includes("నది పక్కన"), "Word keeps it as text");
+  const tall = renderPdf({ title: "t", blocks: [{ t: "table", head: ["A"], rows: [["word ".repeat(3000)]], widths: [1] }] }); pdfSound(tall);
+  assert.ok((Buffer.from(tall).toString("latin1").match(/\/Type \/Page /g) || []).length > 1, "a row taller than a page carries on");
 });
 
 await Promise.all(pending);

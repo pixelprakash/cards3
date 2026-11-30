@@ -15,6 +15,19 @@ export function save(blob, name) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 const day = () => new Date().toISOString().slice(0, 10);
+
+// A document as Word or PDF. `doc` comes from documents.js; the writers are only loaded when someone asks for a file.
+export async function downloadDocument(doc, format, name) {
+  const file = `${name}-${day()}.${format}`;
+  if (format === "docx") {
+    const { renderDocx, DOCX_TYPE } = await import("./docx.js");
+    save(new Blob([renderDocx(doc)], { type: DOCX_TYPE }), file);
+  } else {
+    const [{ renderPdf }, { canvasRaster }] = await Promise.all([import("./pdfdoc.js"), import("./raster.js")]);
+    save(new Blob([renderPdf(doc, { raster: canvasRaster })], { type: "application/pdf" }), file);
+  }
+  return file;
+}
 export const csvBlob = (text) => new Blob([text], { type: "text/csv;charset=utf-8" });
 
 export const downloadWide = (sessions, reviews) => { const t = table(sessions, reviews); save(csvBlob(toCsv(t.cols, t.rows)), `participants-wide-${day()}.csv`); };

@@ -189,19 +189,34 @@ try {
     await ui(`btn('Show them',Q('.todo')).click(); await W(600)`);
     await ready(".records");
     const twins = await ui(`return ['R-000001','R-000002'].map((r)=>row(r)?.textContent||'')`);
-    assert.ok(twins.every((t) => t.includes("Twin School") && t.includes("same name as 1 other")), "two of the same name are told apart");
+    assert.ok(twins.every((t) => t.includes("Twin School") && t.includes("name shared with 1") && t.includes("To review")), "two of the same name are told apart");
 
-    // working through the unreviewed list: reviewing one does not lose the place in it
-    assert.equal(await ui(`row('R-000002').querySelector('.open-row').click(); await W(500); btn('Mark as reviewed',dlg()).click(); await W(800); const arrows=[...Q('dialog.side .sheet-bar .stepper').querySelectorAll('button')].map((b)=>!b.disabled); const place=Q('dialog.side .sheet-bar .stepper span').textContent; btn('Close',dlg()).click(); await W(300); return arrows.includes(true) && /of \\d/.test(place)`), true);
+    // working through the "to review" list: "Save and next" moves on, from the top, and says so on top of the panel
+    const moved = await ui(`row('R-000002').querySelector('.open-row').click(); await W(500); const first=Q('dialog.side .ref').textContent; Q('dialog.side .sheet-body').scrollTop=600; btn('Save and next',dlg()).click(); await W(900);
+      const t=Q('dialog.side .toast'); const r=t.getBoundingClientRect(); return { moved: Q('dialog.side .ref').textContent!==first, top: Q('dialog.side .sheet-body').scrollTop, seen: t.contains(document.elementFromPoint(r.left+30,r.top+r.height/2)) }`);
+    assert.deepEqual(moved, { moved: true, top: 0, seen: true });
+    // the browser's Back closes the open response and stays in the list
+    assert.equal(await ui(`history.back(); await W(700); return !Q('dialog[open]') && location.hash`), "#responses");
+
+    // a half-written note is not lost by accident
+    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); type(Q('dialog.side .review textarea'),'half written'); await W(150); btn('Close',dlg()).click(); await W(400);
+      const asked=dlg().textContent.includes('Leave without saving?'); btn('Cancel',dlg()).click(); await W(400); return asked && Q('dialog.side .review textarea').value`), "half written");
 
     // review: create, then update
-    await ui(`row('R-000001').querySelector('.open-row').click(); await W(500);
-      QA('dialog.side .choices-row input')[2].click(); type(Q('dialog.side .review input:not([type=radio])'),'pilot'); type(Q('dialog.side .review textarea'),'first note'); await W(150); btn('Mark as reviewed',dlg()).click(); await W(700);
-      type(Q('dialog.side .review textarea'),'corrected note'); await W(150); btn('Save review',dlg()).click(); await W(700); btn('Close',dlg()).click()`);
+    await ui(`QA('dialog.side .choices-row input')[2].click(); type(Q('dialog.side .review input:not([type=radio])'),'pilot'); type(Q('dialog.side .review textarea'),'first note'); await W(150); btn('Mark as reviewed',dlg()).click(); await W(700);
+      type(Q('dialog.side .review textarea'),'corrected note'); await W(150); btn('Save review',dlg()).click(); await W(700); btn('Close',dlg()).click(); await W(300)`);
     await send("Page.reload"); await sleep(500); await ready(".records");
-    await ui(`type(Q('.toolbar select'),'open')`);
     assert.match(await ui(`return row('R-000001').querySelector('[data-label=Review]').textContent`), /Test.*pilot/);
-    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); const v=Q('dialog.side .review textarea').value; const a=Q('dialog.side .stage').textContent; btn('Close',dlg()).click(); return v + ' | ' + a.includes("the first twin's words")`), "corrected note | true");
+    assert.equal(await ui(`row('R-000001').querySelector('.open-row').click(); await W(500); const v=Q('dialog.side .review textarea').value; const a=Q('dialog.side .stage').textContent; btn('Close',dlg()).click(); await W(300); return v + ' | ' + a.includes("the first twin's words")`), "corrected note | true");
+
+    // one tap changes several, one tap puts them back as they were (one reviewed, one not)
+    await ui(`row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Mark as test',Q('.bulk')).click(); await W(800)`);
+    assert.match(await ui(`return row('R-000002').querySelector('[data-label=Review]').textContent`), /Test/);
+    const before = await ui(`const t=row('R-000002').querySelector('[data-label=Review]').textContent; btn('Undo',Q('.toasts.on-page')).click(); await W(900); return t`);
+    assert.equal(before, "Test");
+    assert.equal(await ui(`return row('R-000002').querySelector('[data-label=Review]').textContent`), "Included");
+    // the list remembers its view while another page is open
+    assert.equal(await ui(`btn('Test',Q('.views')).click(); await W(300); location.hash='#events'; await W(500); location.hash='#responses'; await W(600); const k=Q('.views [aria-pressed=true]').textContent; btn('All',Q('.views')).click(); await W(300); return k.startsWith('Test')`), true);
 
     // events and emails
     await ui(`location.hash='#events'; await W(600); btn('New event').click(); await W(300); const f=dlg().querySelectorAll('input'); type(f[0],'E2E-2026'); type(f[1],'Test meet'); await W(150); btn('Create event',dlg()).click(); await W(700);
@@ -221,12 +236,13 @@ try {
     await ui(`location.hash='#responses'; await W(700); row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Move to bin',Q('.bulk')).click(); await W(300); btn('Move to bin',dlg()).click(); await W(800)`);
     assert.equal(await ui(`return !!row('R-000002')`), false);
     assert.ok((await serverSessions()).some((s) => s.id === "sportal000002"), "the bin keeps the answers");
-    await ui(`type(Q('.toolbar select'),'bin'); await W(400); row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Delete permanently',Q('.bulk')).click(); await W(300);
+    await ui(`btn('Bin',Q('.views')).click(); await W(400); row('R-000002').querySelector('input[type=checkbox]').click(); await W(150); btn('Delete permanently',Q('.bulk')).click(); await W(300);
       type(dlg().querySelector('input'),'DELETE'); await W(150); btn('Delete permanently',dlg()).click(); await W(900)`);
     const left = (await serverSessions()).map((s) => s.id);
     assert.ok(left.includes("sportal000001") && !left.includes("sportal000002"), "only the chosen response is erased");
-    await ui(`type(Q('.toolbar select'),'open'); location.hash='#export'; await W(600)`);
+    await ui(`btn('All',Q('.views')).click(); await W(300); location.hash='#export'; await W(600)`);
     assert.equal(await ui(`return QA('.download').length`), 4);
+    assert.equal(await ui(`return QA('.doc-row').length`), 4);
     await ui(`location.hash='#system'; await W(1500)`);
     assert.match(await ui(`return Q('.checks').textContent`), /Database connected and writable/);
     await ui(`location.hash='#help'; await W(600); type(Q('.columns input'),'TOK_P'); await W(300)`);
@@ -234,6 +250,69 @@ try {
     await ui(`btn('Sign out').click(); await W(800)`);
     assert.ok(await ui(`return !!Q('.signin')`));
     await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  });
+
+  await test("documents: Word and PDF download from the screens, and writing in other scripts is not lost", async () => {
+    await block([]); await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: `${BASE}/researcher?sample=1#export` }); await until("the download page", () => page(`return document.querySelectorAll('.doc-row').length === 4`));
+    // catch the files instead of saving them
+    await page(`window.files=[]; const make=URL.createObjectURL.bind(URL); URL.createObjectURL=(b)=>{window.lastBlob=b; return make(b)}; const click=HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click=function(){ if(this.download){ files.push({name:this.download, blob:window.lastBlob}); return; } return click.call(this) };`);
+    const got = await page(`const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); const out=[];
+      for (const row of document.querySelectorAll('.doc-row')) for (const b of row.querySelectorAll('.doc-buttons button')) { const n=files.length; b.click(); for (let i=0;i<200&&files.length===n;i++) await W(100); const f=files.at(-1); if (files.length===n) { out.push('none'); continue; } const head=new Uint8Array(await f.blob.slice(0,5).arrayBuffer()); out.push(f.name.replace(/-\\d{4}-\\d\\d-\\d\\d/,'') + ' ' + String.fromCharCode(...head.slice(0,f.name.endsWith('pdf')?5:2)) + (f.blob.size>3000?'':' TOO SMALL')); }
+      return out;`);
+    assert.deepEqual(got, ["summary-report.docx PK", "summary-report.pdf %PDF-", "responses-in-full.docx PK", "responses-in-full.pdf %PDF-", "written-answers.docx PK", "written-answers.pdf %PDF-", "column-guide.docx PK", "column-guide.pdf %PDF-"]);
+    // other scripts: the browser draws them into the PDF, and none is turned into "?"
+    const mixed = await page(`const { renderPdf } = await import('/src/researcher/pdfdoc.js'); const { canvasRaster } = await import('/src/researcher/raster.js'); let drawn=[];
+      const raster=(t,o)=>{ const lines=canvasRaster(t,o); drawn.push({t, lines: lines.length, inked: lines.every((l)=>l.jpeg.length>600 && l.jpeg[0]===255 && l.jpeg[1]===216 && l.w<=o.width+3)}); return lines; };
+      const long='నేర్చుకోవడం నది పక్కన మరియు బజారులో జరుగుతుంది. '.repeat(6);
+      const pdf=renderPdf({ title:'Other scripts \u2013 తెలుగు', blocks:[{t:'title',text:'Other scripts'},{t:'p',text:'English stays as text.'},{t:'p',text:long},{t:'bullets',items:['सीखना नदी के किनारे होता है','Learning \ud83c\udf31 grows','المعرفة للجميع']},{t:'table',head:['Option','People'],rows:[['కొత్త ఎంపిక','1']],widths:[0.8,0.2]}] }, { raster });
+      let b=''; for (const x of pdf) b+=String.fromCharCode(x); return { drawn: drawn.length, wrapped: drawn[0].lines>1, inked: drawn.every((d)=>d.inked), images: (b.match(/\\/Subtype \\/Image/g)||[]).length, b64: btoa(b) };`);
+    if (process.env.E2E_OUT) (await import("node:fs")).writeFileSync(join(process.env.E2E_OUT, "other-scripts.pdf"), Buffer.from(mixed.b64, "base64"));
+    assert.deepEqual([mixed.drawn, mixed.wrapped, mixed.inked, mixed.images >= 6], [5, true, true, true]);
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  });
+
+  await test("the landing page switch: version 4 by default; every version draws, comes to rest, and a choice is remembered", async () => {
+    await send("Page.navigate", { url: `${BASE}/manifest.webmanifest` }); await sleep(900); await page(`localStorage.clear()`);
+    await open("/");
+    const look = () => on(`return { v2: !!Q('.hero-two'), v1: !!Q('.hero-art'), pressed: Q('.hero-switch [aria-pressed=true]').textContent }`);
+    assert.deepEqual(await look(), { v2: true, v1: false, pressed: "V4" });
+    await until("the opening picture", () => on(`return !!Q('.hero-two.ready')`));
+    await sleep(5600);
+    const four = await on(`const c=Q('.hero-two'); const a=c.toDataURL(); await W(900); return { rest: a===c.toDataURL(), url: a, label: c.getAttribute('aria-label') }`);
+    assert.deepEqual([four.rest, four.label.includes("open book")], [true, true]);
+    await on(`QA('.hero-switch button')[0].click()`); await sleep(400); assert.deepEqual(await look(), { v2: false, v1: true, pressed: "V1" });
+    await on(`QA('.hero-switch button')[1].click()`);
+    await until("the second picture", () => on(`return !!Q('.hero-two.ready')`));
+    assert.deepEqual(await look(), { v2: true, v1: false, pressed: "V2" });
+    // it is a real picture, it stops moving within 5 seconds, and the words stay clear of the switch and Help
+    await sleep(5600);
+    const still = await on(`const c=Q('.hero-two'); const a=c.toDataURL(); await W(900); const colours=new Set(); const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; for(let i=0;i<d.length;i+=4003*4) colours.add(d[i]>>4<<8|d[i+1]>>4<<4|d[i+2]>>4);
+      const box=(s)=>Q(s).getBoundingClientRect(); const hit=(a,b)=>!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);
+      return { rest: a===c.toDataURL(), painted: colours.size>25, clear: !hit(box('.hero-switch'),box('.round-btn.corner')) && !hit(box('.hero-switch'),box('.hero-title')), sideways: document.documentElement.scrollWidth-document.documentElement.clientWidth }`);
+    assert.deepEqual(still, { rest: true, painted: true, clear: true, sideways: 0 });
+    // version 3 is its own picture, and rests too
+    const two = await on(`return Q('.hero-two').toDataURL()`);
+    await on(`QA('.hero-switch button')[2].click()`); await sleep(6200);
+    const three = await on(`const c=Q('.hero-two.ready'); const a=c.toDataURL(); await W(900); return { rest: a===c.toDataURL(), url: a, label: c.getAttribute('aria-label') }`);
+    assert.deepEqual([three.rest, three.url !== two, three.label.includes("turning into glass"), (await look()).pressed], [true, true, true, "V3"]);
+    // someone coming back, on a narrow phone: the switch does not cover the study's name, Help or the greeting
+    await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 640, deviceScaleFactor: 2, mobile: true });
+    await seed({ furthest: "S08" }); await page(`localStorage.setItem('ib.hero','3')`); await open("/"); await sleep(900);
+    assert.deepEqual(await on(`const box=(s)=>Q(s).getBoundingClientRect(); const hit=(a,b)=>!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom); const sw=box('.hero-switch');
+      return { welcome: !!Q('.hero-title.welcome'), clear: !['.hero-top > *','.round-btn.corner','.hero-title','.hero-lead'].some((s)=>hit(sw,box(s))), sideways: document.documentElement.scrollWidth-document.documentElement.clientWidth }`), { welcome: true, clear: true, sideways: 0 });
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+    await send("Page.navigate", { url: `${BASE}/manifest.webmanifest` }); await sleep(700); await page(`localStorage.clear(); localStorage.setItem('ib.hero','2')`); await open("/");
+    await reload(); assert.equal((await look()).pressed, "V2", "remembered");
+    assert.notEqual(two, four.url);
+    await on(`QA('.hero-switch button')[0].click()`); await sleep(400); assert.deepEqual(await look(), { v2: false, v1: true, pressed: "V1" });
+    await open("/?hero=2"); assert.equal((await look()).pressed, "V2", "a link can pick a version");
+    // with reduced motion the finished picture is there at once, unmoving
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await reload(); await until("the picture", () => on(`return !!Q('.hero-two.ready')`)); await sleep(700);
+    assert.equal(await on(`const c=Q('.hero-two'); const a=c.toDataURL(); await W(900); return a===c.toDataURL()`), true);
+    await send("Emulation.setEmulatedMedia", { features: [] });
+    await on(`localStorage.clear()`);
   });
 
   await test("password guessing is cut off", async () => {

@@ -109,6 +109,9 @@ export async function saveReview(id, { status = null, tags = null, note = null }
   return review(rows[0]);
 }
 
+// Back to "not reviewed". Only the team's record goes; the response is untouched.
+export async function deleteReviews(ids) { return (await query("DELETE FROM ib_reviews WHERE session_id = ANY($1) RETURNING session_id", [ids])).length; }
+
 // ---- events (the ?e= links given out at conferences) ----
 export async function listEvents() { return query("SELECT code, name, held_on, notes FROM ib_events ORDER BY held_on DESC, code"); }
 export async function createEvent(e) { return (await query("INSERT INTO ib_events (code, name, held_on, notes) VALUES ($1, $2, $3, $4) ON CONFLICT (code) DO NOTHING RETURNING code", [e.code, e.name, e.held_on, e.notes])).length > 0; }

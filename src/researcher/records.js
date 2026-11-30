@@ -20,6 +20,9 @@ export function sameNames(sessions) {
   return (s) => Math.max(0, (m.get(nameKey(s)) || 1) - 1);
 }
 
+// what the list shows: a response nobody has reviewed is "To review" (analysis counts it until someone decides otherwise)
+export const statusLabel = (row) => (row.status === "include" && !row.reviewed ? "To review" : STATUS[row.status]);
+
 export const reviewOf = (reviews, id) => reviews[id] || { id, status: "include", tags: [], note: "" };
 
 // "included" is what analysis counts; "all" is everything that is not in the bin

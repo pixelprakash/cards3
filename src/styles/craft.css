@@ -178,3 +178,30 @@ dialog.sheet { background: var(--paper); border-radius: var(--r-m); box-shadow: 
 .study-people li { display: grid; gap: 2px; }
 /* the topic colour, deepened so it still reads on paper (4.5:1 or better) */
 .stone, .stone-field, .stone-scene { color: color-mix(in srgb, var(--t1t) 76%, var(--ink)); border-color: color-mix(in srgb, var(--t1t) 76%, var(--ink)); }
+
+/* ---- landing hero: the painted pictures (versions 2 and 3) and the switch between all three ---- */
+.hero-screen.painted { background: linear-gradient(#171D55 0, #2E378C 28%, #6A62B4 46%, #C985B1 58%, #F5A995 66%, #1F5149 76%, #0B261E 100%); }
+.hero-two { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.5s ease; }
+.hero-two.ready { opacity: 1; }
+/* darker only behind the words, so the building keeps its light */
+.hero-screen.painted::before { background: linear-gradient(to bottom, rgba(12, 16, 60, 0.5) 0, rgba(12, 16, 60, 0.34) 34%, rgba(12, 16, 60, 0) 47%, rgba(5, 24, 18, 0) 78%, rgba(5, 24, 18, 0.74) 100%); }
+@media (min-width: 960px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) { .hero-screen.painted::before { background: linear-gradient(to right, rgba(10, 14, 56, 0.8) 0, rgba(10, 14, 56, 0.62) 30%, rgba(10, 14, 56, 0.26) 46%, rgba(10, 14, 56, 0) 58%), linear-gradient(to top, rgba(5, 24, 18, 0.55), rgba(5, 24, 18, 0) 24%); } }
+.hero-switch { position: absolute; top: 14px; right: calc(var(--gut) + 56px); z-index: 2; display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: rgba(10, 14, 52, 0.66); border: 1px solid rgba(255, 255, 255, 0.5); }
+.hero-switch button { min-width: 46px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 5px; background: none; color: #fff; font: 700 0.9375rem/1 var(--sans); cursor: pointer; }
+.hero-switch button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+.hero-switch button:focus-visible { outline: 3px solid #FFD27A; outline-offset: 2px; }
+/* beside the round Help button, whatever its size at this width */
+@media (min-width: 1000px) { .hero-switch { top: 24px; right: 94px; } }
+/* the dark backing follows the words wherever they land, so they stay readable over any part of the picture */
+.hero-screen.painted .hero-copy { position: relative; isolation: isolate; }
+.hero-screen.painted .hero-copy::before { content: ""; position: absolute; z-index: -1; inset: -12px -9% -30px; pointer-events: none; background: radial-gradient(closest-side, rgba(10, 14, 56, 0.82), rgba(10, 14, 56, 0.76) 70%, rgba(10, 14, 56, 0)); }
+.hero-screen.painted .time-note { padding: 3px 12px; border-radius: 6px; background: rgba(5, 16, 36, 0.68); }
+.hero-screen.painted .hero-cta { position: relative; z-index: 1; }   /* the buttons stay above that backing */
+/* with the words at the side, the shading from the left is enough, and the building keeps all its light */
+@media (min-width: 960px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) { .hero-screen.painted .hero-copy::before { content: none; } }
+/* on a phone, someone coming back has the study's name at the top left: the switch takes its own row under it */
+@media (max-width: 599px) {
+  .hero-screen:has(.hero-title.welcome) .hero-top { padding-bottom: 54px; }
+  .hero-screen:has(.hero-title.welcome) .hero-switch { top: 70px; right: var(--gut); }
+}
+@media (max-width: 420px) { .hero-switch button { min-width: 40px; padding: 0 6px; } }   /* four fit beside Help on the narrowest phone */

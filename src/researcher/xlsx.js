@@ -1,11 +1,9 @@
 // Excel files written by hand (zipped XML), so there is no heavy library to ship. UTF-8 throughout, so answers in any script survive.
 import { strToU8, zipSync } from "fflate";
+import { cleanXml as clean, escapeXml as esc } from "./xml.js";
 
 const MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-// eslint-disable-next-line no-control-regex
-const clean = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "");
-const esc = (s) => clean(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
 const files = (map) => zipSync(Object.fromEntries(Object.entries(map).map(([k, v]) => [k, strToU8(v)])));
 const blob = (bytes) => new Blob([bytes], { type: MIME });
 

@@ -13,7 +13,7 @@ export function codebook() {
   const R = "About the response", P = "How they used it", REV = "Research team's review";
 
   add(R, "session_id", "Hidden id of the response. Links the files to each other"); add(REV, "reference", "Short reference shown in this portal");
-  add(REV, "review_status", "The team's decision", "include; exclude; test; bin"); add(REV, "review_tags", "The team's tags"); add(REV, "review_note", "The team's note");
+  add(REV, "review_done", "Someone in the team has reviewed it. If not, it still counts as include", "1 or 0"); add(REV, "review_status", "The team's decision", "include; exclude; test; bin"); add(REV, "review_tags", "The team's tags"); add(REV, "review_note", "The team's note");
   add(R, "event", "Tag from the link (?e=)"); add(R, "device", "Device at the latest screen", "phone; tablet; desktop"); add(R, "screen_size", "Width x height in pixels"); add(R, "devices", "Each different device or orientation seen, at any screen change"); add(R, "devices_seen", "How many of them");
   add(R, "started", "Start time (UTC)"); add(R, "last_saved", "Last change (UTC)"); add(R, "submitted", "When they finished (UTC). Empty if not finished"); add(R, "furthest", "Furthest screen reached", "S01 to S42");
   add(R, "consent", "Agreed to take part", "1 or 0"); add(R, "consent_time", "When they agreed (UTC)"); add(R, "role", "Which describes you best", "STU = Student; FAC = Faculty or researcher; ADM = Administrator; POL = Policymaker; OTH = Other");

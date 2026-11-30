@@ -28,7 +28,7 @@ function Form({ editing, onClose, onSave }) {
   );
 }
 
-export default function Events({ sessions, events, actions }) {
+export default function Events({ sessions, events, actions, go }) {
   const [editing, setEditing] = useState(null);
   const counts = useMemo(() => sessions.reduce((m, s) => { if (s.event) { const c = (m[s.event] ||= { all: 0, done: 0 }); c.all++; if (s.submittedAt) c.done++; } return m; }, {}), [sessions]);
   const unrecorded = Object.keys(counts).filter((c) => !events.some((e) => e.code === c)).sort();
@@ -47,7 +47,7 @@ export default function Events({ sessions, events, actions }) {
               <p className="record-count"><b>{c.all}</b> started · <b>{c.done}</b> finished</p>
               {e.notes && <p className="record-notes">{e.notes}</p>}
               <div className="linkbox"><code>{linkOf(e.code)}</code><button type="button" className="btn small ghost" onClick={() => actions.copy(linkOf(e.code))}>Copy link</button></div>
-              <div className="actions"><button type="button" className="btn small ghost" onClick={() => setEditing(e)}>Edit</button><button type="button" className="btn small danger" onClick={() => actions.removeEvent(e, c.all)}>Delete…</button></div>
+              <div className="actions">{c.all > 0 && <button type="button" className="btn small ghost" onClick={() => go("responses", { event: e.code })}>See its responses</button>}<button type="button" className="btn small ghost" onClick={() => setEditing(e)}>Edit</button><button type="button" className="btn small danger" onClick={() => actions.removeEvent(e, c.all)}>Delete…</button></div>
             </li>
           );
         })}

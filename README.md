@@ -9,16 +9,33 @@ A session takes 25 to 35 minutes, mostly on a phone. The participant names an im
 - **One drawn world.** Every topic is its own place in one landscape of open skies and flower meadows, keeping the spec's colour pair and motif for that topic. It is drawn in code (`src/art/scene.js`), so it stays sharp on any screen, needs no picture downloads, and works as a short band on a phone or a tall window on a desktop. Each place has its own sky, ridge lines and flower drifts, with a fine film grain on top.
 - **The participant's world grows.** When a topic is finished, its landmark grows into the landscape behind the later places, and all of them stand together on the Halfway screen, the summary and the ending. A landmark never depends on what was answered, so no choice looks more rewarding than another (no points, no badges).
 - **Desktop:** the questions are on the left, and the world fills the right side with the name and the places of the current stage (the same sides as the landing page, with the logo at the top left), with option cards in two columns where there is room. **Phone:** the place is a band that shrinks as you scroll.
-- **Landing page:** the sunrise of the launch painting (sun through coloured mist, two small green bushes, no people or buildings), then the document's sections. Postage stamps are windows onto places in the exercise; the last one is blank, for "what does not yet exist".
+- **Landing page:** an opening picture (four versions, see below; V1 is the sunrise of the launch painting: sun through coloured mist, two small green bushes, no people or buildings), then the document's sections. Postage stamps are windows onto places in the exercise; the last one is blank, for "what does not yet exist".
 - The option pictures on the choice cards are the pack's own, unchanged. The postcard uses the pack's layers over the new sunrise.
+
+## The four opening pictures (V1 to V4)
+
+A switch at the top of the landing page changes the first picture. `?hero=1` to `?hero=4` in the address also picks one, and a visitor's choice is remembered on their device. Both settings are `HERO` in `src/content/landing.js`. **V4 is the default for now** (30 November 2026).
+
+| | Picture | Where |
+|---|---|---|
+| V1 | The sunrise, as described above | `src/art/scene.js` |
+| V2 | A university hall whose dome opens into leaves of tinted glass | `src/art/hero2.js` |
+| V3 | The same hall; its dome keeps its shape and turns from stone to glass, and pages rise inside | `src/art/hero2.js` |
+| **V4** | **"The next page is yours":** a great open book in the meadow. A paper university rises from the left page (a hall with its doorway cut through, arcades, steps, a banyan with a ring of stones). The right page is not written yet: two blank paper shapes part of the way up, a pencil drawing the next line, loose pages and a postcard rising | `src/art/book.js` |
+
+- All art is drawn by our own code, with no people. V2 to V4 take their mood from four OriginKit backgrounds the team chose (Still Sunset Meadow, Corolla Gleam, Cloud Sky, Glimmer Vale); none of their code or artwork is used.
+- V2 to V4 open once, in 4.6 seconds, then stay still. With reduced motion they appear finished. A mouse gives a little depth. Their code (about 14 KB sent) is fetched after the page, so a plain evening-coloured background shows for a moment first.
+- The link-preview picture and the postcard still use the sunrise.
+
+> **Decide before data collection.** The pack says of the launch painting: "Do not add buildings or people to it." A university seen first may steer what people imagine. V1 follows the pack; V2 to V4 do not (V4, as a paper model with a blank page, is designed to steer least, but this has not been tested). Ask Sal to choose one, then set `HERO.version` to it and `HERO.toggle` to `false`. **While the switch is on, which picture a participant saw is not recorded**, so responses could not be compared or controlled for it.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173 , the API runs locally with an in-memory database
-npm run check      # 43 app checks and 14 server checks; no browser, account or key needed
-npm run e2e        # 12 browser tests in headless Chrome: a whole journey at phone size, the researcher portal, and the failures that matter
+npm run check      # 47 app checks and 15 server checks; no browser, account or key needed
+npm run e2e        # 14 browser tests in headless Chrome: a whole journey at phone size, the researcher portal and its documents, the four opening pictures, and the failures that matter
 npm run build      # builds, then writes the landing page into index.html for search engines (scripts/prerender.mjs)
 ```
 
@@ -55,7 +72,7 @@ One idea across every screen, taken from the ending: **a postcard being made on 
 
 ## Speed and search engines
 
-- First view of the landing page: about 260 KB sent (HTML 15, JavaScript 42, CSS 10, fonts 192, plus a 13 KB grain tile). The Fraunces display cut (optical sizes) is about 65 KB of the fonts; importing `wght.css` instead of `opsz.css` in `src/main.jsx` saves it, at some cost to the headlines.
+- First view of the landing page, measured with V1 (V4 swaps V1's drawing inside the HTML for about 15 KB of code fetched afterwards): about 260 KB sent (HTML 15, JavaScript 42, CSS 10, fonts 192, plus a 13 KB grain tile). The Fraunces display cut (optical sizes) is about 65 KB of the fonts; importing `wght.css` instead of `opsz.css` in `src/main.jsx` saves it, at some cost to the headlines.
 - The headline and all landing text are written into `index.html` at build time, so they show before any JavaScript runs and search engines read them. Returning participants do not see the landing page flash.
 - Search: title, description, canonical link, Open Graph and X tags, structured data (`WebPage`, publisher IIT Hyderabad), `robots.txt`, `sitemap.xml` and a web manifest. The researcher page is not indexed.
 - The artwork needs no image requests. The later screens, the postcard and the PDF code load in the background. Saving starts only after consent, and is batched.
@@ -92,15 +109,17 @@ Not done: a test with real screen readers (VoiceOver, TalkBack, NVDA) and with r
 
 | Page | What the research team does there |
 |---|---|
-| Start | Counts, responses waiting for review, the latest responses, and a full copy of the data (with a reminder after 7 days in that browser). |
-| Responses | Search, filter and sort. Open one to read the answers in words, then include, exclude, mark as a test, tag or note it. Bulk actions, a bin with restore, and permanent deletion (typed confirmation). |
-| Events | Create, edit and delete events, and copy each event's link (`?e=CODE`). Deleting an event leaves its responses and tags. |
+| Start | Counts, responses to review, the latest responses (each opens in place), and a full copy of the data (with a reminder after 7 days in that browser). |
+| Responses | Quick views (All, To review, Warnings, Excluded, Test, Bin) with counts, search, filters and sorting, remembered while moving between pages. Open one beside the list; "Save and next" works through them. Bulk actions with **Undo**, download of the chosen ones (Word, PDF, Excel), a bin with restore, and permanent deletion (typed confirmation). |
+| Events | Create, edit and delete events, copy each event's link (`?e=CODE`), and see its responses. Deleting an event leaves its responses and tags. |
 | Emails | Add, correct, delete, search and download addresses. |
-| Overview to Paradata | Funnel, every question, the activities, the 12 statements with EEA and CIO scores, written words and paradata. Counts **included** responses only. |
-| Download | Excel, CSV (wide and long) and JSON, for included responses or everything except the bin. |
-| Guide, Setup check | What review states and warnings mean, a searchable column guide (also a sheet in the Excel file), and whether the hosting settings are in place. |
+| Overview to Paradata | Funnel with the drop at each screen, every question, the activities, the 12 statements with EEA and CIO scores, written answers and paradata. Counts **included** responses only. A bar's length is always a share of a stated whole. |
+| Download | Documents in **Word or PDF**: summary report, responses in full, written answers by question, column guide. Data: Excel, CSV (wide and long) and JSON. |
+| Guide, Setup check | What review states and warnings mean, a searchable column guide, and whether the hosting settings are in place. |
 
-- **Participants' answers cannot be edited.** Create, update and delete apply to the team's own records (reviews, events, emails). A whole response can be binned or deleted. A review is stored beside the answers and appears in downloads as `reference`, `review_status`, `review_tags` and `review_note`.
+- **Participants' answers cannot be edited.** Create, update and delete apply to the team's own records (reviews, events, emails). A whole response can be binned or deleted. A review is stored beside the answers and appears in downloads as `reference`, `review_done`, `review_status`, `review_tags` and `review_note`. "To review" means nobody has decided yet; analysis counts it until someone does.
+- **AI text is never mixed into the participants' words.** The Words page and the "Written answers" document leave the AI-written descriptions out unless asked, and mark them when shown.
+- **Word and PDF** (`documents.js`, `docx.js`, `pdfdoc.js`) are built in the browser from one shared list of content. In a PDF, English and other western European text can be searched. Other scripts (Telugu, Hindi, Arabic …) and emoji are drawn correctly by the browser but placed as pictures; Word keeps them as text.
 - **Two participants may use the same name.** Responses are kept apart by a hidden random id. The portal shows a short reference (like `R-4K7QZP`) and says when a name is shared. Participants never see either.
 - **Warnings** (finished in under 8 minutes, or the same answer to all 12 statements) are prompts to read a response. Nothing is excluded automatically.
 - **The full copy** holds all responses (the bin included), reviews and events, without emails. The portal cannot load it back in, so it does not replace database backups.
@@ -173,6 +192,7 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 15. **About this study** names the AI tool (Claude, made by Anthropic). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".
 16. **Email table:** spec S42 says "email, time". The time is not stored, so an address cannot easily be matched to a session (see The server).
 17. **Researcher portal:** neither the spec nor the web storyboard describes one (the mobile storyboard was not checked). Its review states, warnings and events are new, so please confirm how exclusions will be reported in the methods.
+18. **Opening picture:** the default is now V4, which shows a (paper) university, against the pack's instruction for the launch painting. See "The four opening pictures": confirm one and turn the switch off before data collection.
 
 ## Open items
 

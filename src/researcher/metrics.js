@@ -10,6 +10,12 @@ const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.s
 const round = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 export { median, mean, sd, round, pct };
 
+// short names for the screens, beside the spec's screen codes
+export const SCREEN_NAMES = { S01: "Launch", S02: "Consent", S03: "Name", S04: "Opening", S05: "First learner", S06: "Decisions", S07: "Decisions (2)", S08: "Joining", S09: "Taking part", S10: "Who helps", S12: "Roles", S13: "Organisation", S15: "Spaces", S14: "Learning moment", S17: "Halfway", S18: "Subjects", S19: "Assessment", S20: "Credentials", S22: "Work", S24: "AI and tech", S25: "AI activities", S27: "Time", S29: "Anything else", S30: "Tokens", S31: "Practices", S32: "First practice", S33: "Tensions", S35: "How it begins", S36: "Statements 1–6", S37: "Statements 7–12", S38: "Meet [Name]", S39: "Looking back", S40: "Postcard", S42: "Alive" };
+
+// a position between two sides (0 = left, 100 = right, 50 = balanced), in words
+export const leanWords = (v, a, b) => (Math.round(v) === 50 ? "Balanced" : `${Math.round(Math.abs(v - 50) * 2)}% towards ${v < 50 ? a : b}`);
+
 const minutes = (s) => { const t = Date.parse(s.submittedAt); const b = Date.parse(s.startedAt); return t && b ? (t - b) / 60000 : null; };
 const count = (list, key) => { const m = {}; for (const s of list) { const k = key(s) || "(none)"; m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 
@@ -80,14 +86,26 @@ export function statements(list) {
   return { rows, EEA: score("EEA"), CIO: score("CIO") };
 }
 
-// all the words people wrote, one row each, to read or search
+// The question each written answer belongs to, in plain words (the numbered ones share a heading)
+const WORD_LABELS = [[/^opening_text$/, "Opening wish"], [/^GOV_Q2_text$/, "How different matters are decided"], [/^MOM_WHAT_/, "Learning moment: ideas"], [/^MOM_STEP_/, "Learning moment: steps"], [/^MOM_OUTCOME$/, "Learning moment: what people make or change"],
+  [/^MORE_text$/, "Anything else"], [/^ONE_text$/, "First practice"], [/^TRD_note$/, "Why the tensions are hard"], [/^TRD_OWN_pair$/, "A tension they added"], [/^TP_/, "Turning points"], [/^REF_POS$/, "Looking back: interesting or enjoyable"], [/^REF_DIFF$/, "Looking back: difficult or clashing"],
+  [/^HEADLINE_text$/, "2040 headline"], [/^PRA_OWN$/, "A practice they added"]];
+export const wordLabel = (field) => {
+  const own = /^(S\d\d) own$/.exec(field);
+  if (own) return `Own option: ${CHOICE[own[1]].q.replaceAll("{name}", "[Name]")}`;
+  return WORD_LABELS.find(([re]) => re.test(field))?.[1] || field;
+};
+
+// All the words people wrote, one row each, to read or search. The description is marked `ai`: the AI wrote it (the
+// participant may have edited it), so it must never be read or coded as the participant's own voice.
 export function words(list) {
-  const out = []; const add = (s, field, text) => { const t = String(text ?? "").trim(); if (t) out.push({ id: s.id, event: s.event || "", name: s.name?.final || s.name?.first || "", field, text: t }); };
+  const out = []; const add = (s, field, text, more = {}) => { const t = String(text ?? "").trim(); if (t) out.push({ id: s.id, event: s.event || "", name: s.name?.final || s.name?.first || "", field, label: wordLabel(field), ai: false, text: t, ...more }); };
   for (const s of list) {
     const w = wide(s);
     for (const f of ["opening_text", "GOV_Q2_text", "MOM_WHAT_1", "MOM_WHAT_2", "MOM_WHAT_3", "MOM_STEP_1", "MOM_STEP_2", "MOM_STEP_3", "MOM_STEP_4", "MOM_STEP_5", "MOM_OUTCOME", "MORE_text", "ONE_text", "TRD_note", "TRD_OWN_pair", "TP_1", "TP_2", "TP_3", "REF_POS", "REF_DIFF", "HEADLINE_text", "PRA_OWN"]) add(s, f, w[f]);
     for (const [id, cfg] of Object.entries(CHOICE)) if (s.a?.[id]?.sel?.includes("OWN")) add(s, `${id} own`, s.a[id].own);
-    add(s, "AI summary", s.ai?.editText?.trim() ? s.ai.editText : s.ai?.text);
+    const edited = Boolean(s.ai?.editText?.trim());
+    add(s, "AI summary", edited ? s.ai.editText : s.ai?.text, { ai: true, label: edited ? "AI description, edited by the participant" : "AI description, as written by the AI" });
   }
   return out;
 }

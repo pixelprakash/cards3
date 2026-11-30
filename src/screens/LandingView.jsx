@@ -1,7 +1,9 @@
 // The landing page, as plain markup with no browser-only code, so it can also be written into index.html at build time
 // (search engines and first paint see the real words before any JavaScript runs). Wording: src/content/landing.js.
-import { BRAND, INQUIRY, QUOTE, STUDY } from "../content/landing.js";
+import { useState } from "react";
+import { BRAND, HERO, INQUIRY, QUOTE, STUDY } from "../content/landing.js";
 import World, { BrandMark, PlaceIcon } from "../components/World.jsx";
+import HeroTwo from "../components/HeroTwo.jsx";
 
 const Arrow = () => (
   <span className="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
@@ -10,12 +12,27 @@ export const BeginButton = ({ onClick, label = BRAND.begin }) => (
   <button type="button" className="btn lime begin" onClick={onClick}>{label}<Arrow /></button>
 );
 
+// Which opening picture: 1 (the sunrise, as in the research pack), 2 or 3 (a university, painted two ways), or 4 (a paper
+// university rising from an open book).
+// With the switch on, a visitor's choice is remembered on their device, and ?hero=1 to 4 in the address picks one.
+// With it off (HERO.toggle in content/landing.js), everyone sees HERO.version.
+const HERO_KEY = "ib.hero";
+const firstHero = (prebuilt) => {
+  if (prebuilt || !HERO.toggle || typeof window === "undefined") return HERO.version;
+  const asked = new URLSearchParams(location.search).get("hero");
+  let kept = null; try { kept = localStorage.getItem(HERO_KEY); } catch { /* storage can be blocked */ }
+  const v = Number(asked || kept);
+  return HERO.looks.some((l) => l.v === v) ? v : HERO.version;
+};
+
 // `prebuilt` is the copy written into index.html: it leaves out the picture far down the page (the app draws it).
 export default function LandingView({ welcome, onBegin, onContinue, onStartNew, onAbout, prebuilt = false }) {
+  const [hero, setHero] = useState(() => firstHero(prebuilt));
+  const pickHero = (v) => { setHero(v); try { localStorage.setItem(HERO_KEY, String(v)); } catch { /* storage can be blocked */ } };
   return (
     <div className="screen landing-page">
-      <section className="hero-screen" aria-labelledby="q">
-        <World scene="launch" uid="hero" className="hero-art" />
+      <section className={`hero-screen look-${hero}${hero > 1 ? " painted" : ""}`} aria-labelledby="q">
+        {hero > 1 ? <HeroTwo key={hero} look={hero} /> : <World scene="launch" uid="hero" className="hero-art" />}
         <div className="hero-top">{welcome && <BrandMark light />}</div>
         <div className="hero-copy">
           {welcome ? (
@@ -43,6 +60,11 @@ export default function LandingView({ welcome, onBegin, onContinue, onStartNew, 
             </>
           )}
         </div>
+        {HERO.toggle && !prebuilt && (
+          <div className="hero-switch" role="group" aria-label="Opening picture">
+            {HERO.looks.map((look) => <button key={look.v} type="button" aria-pressed={hero === look.v} aria-label={`Version ${look.v}: ${look.name}`} title={look.name} onClick={() => pickHero(look.v)}>V{look.v}</button>)}
+          </div>
+        )}
       </section>
 
       <section className="band-inquiry" aria-labelledby="inq">

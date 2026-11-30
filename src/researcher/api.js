@@ -36,6 +36,7 @@ const server = {
     return { sessions, reviews: byId(reviews.reviews), events: events.events };
   },
   async saveReviews(ids, patch) { const out = []; for (const part of chunks(ids)) out.push(...(await call("/api/reviews", "PUT", { ids: part, ...patch })).reviews); return byId(out); },
+  async unreview(ids) { for (const part of chunks(ids)) await call("/api/reviews", "DELETE", { ids: part }); },
   async deleteResponses(ids) { for (const part of chunks(ids)) await call("/api/sessions", "DELETE", { ids: part }); },
   createEvent: (e) => call("/api/events", "POST", e).then((b) => b.event),
   updateEvent: (e) => call("/api/events", "PUT", e).then((b) => b.event),
@@ -58,6 +59,7 @@ function memory() {
       const out = Object.fromEntries(ids.map((id) => [id, { id, status: "include", tags: [], note: "", ...reviews[id], ...patch, updatedAt: new Date().toISOString() }]));
       reviews = { ...reviews, ...out }; return out;
     },
+    async unreview(ids) { reviews = Object.fromEntries(Object.entries(reviews).filter(([k]) => !ids.includes(k))); },
     async deleteResponses(ids) { made.sessions = made.sessions.filter((s) => !ids.includes(s.id)); },
     async createEvent(e) { if (events.some((x) => x.code === e.code)) fail("An event with this code already exists."); events = [e, ...events]; return e; },
     async updateEvent(e) { events = events.map((x) => (x.code === e.code ? e : x)); return e; },

@@ -2,8 +2,9 @@
 import { useMemo, useState } from "react";
 import { codebook } from "../codebook.js";
 import { downloadCodebook } from "../exports.js";
+import { guideDoc } from "../documents.js";
 import { QUICK_MINUTES } from "../records.js";
-import { PageHead } from "../ui.jsx";
+import { DocButtons, PageHead } from "../ui.jsx";
 
 export default function Help() {
   const all = useMemo(codebook, []);
@@ -17,14 +18,18 @@ export default function Help() {
       <div className="guide">
         <section className="card"><h3>Reviewing a response</h3>
           <dl className="terms">
-            <div><dt>Included</dt><dd>Counted in the analysis pages and in downloads. Every response starts like this.</dd></div>
+            <div><dt>To review</dt><dd>Nobody has reviewed it yet. It is counted until someone decides otherwise (in downloads: review_status include, review_done 0).</dd></div>
+            <div><dt>Included</dt><dd>Reviewed, and counted in the analysis pages and in downloads.</dd></div>
             <div><dt>Excluded</dt><dd>A real response you decided not to count. Say why in the note.</dd></div>
             <div><dt>Test</dt><dd>Your own trials and demonstrations.</dd></div>
             <div><dt>Bin</dt><dd>Left out everywhere. It can be restored. “Delete permanently” erases it from the database and cannot be undone.</dd></div>
           </dl>
+          <p>After Include, Exclude, Test or Bin, “Undo” in the message puts things back. In an open response, ← and → step through the list, and Ctrl or ⌘ with Enter saves and moves on.</p>
           <p>Answers cannot be edited, by design: the data stays as the participant gave it. Your status, tags and note are stored beside it and appear in downloads as review_status, review_tags and review_note.</p>
         </section>
-        <section className="card"><h3>Warnings</h3>
+        <section className="card"><h3>Coding written answers</h3>
+          <p>The description of each place is written by the AI, and a participant may edit it. It is not their own voice. The Words page and the documents leave it out unless you ask; in the data files it is in AI_text and AI_edit_text.</p>
+          <h3>Warnings</h3>
           <p>Shown when a finished response took under {QUICK_MINUTES} minutes (the exercise is planned for 25 to 35), or gave the same answer to all 12 statements. They are hints for you to read the response. Nothing is excluded automatically, and your methods should say how you decided.</p>
           <h3>Names and references</h3>
           <p>The name is that of the participant’s imagined place, so two can be the same. Each response has its own reference (like R-4K7QZP). Check it, with the start time, before changing or deleting. Participants never see it.</p>
@@ -37,7 +42,7 @@ export default function Help() {
       </div>
 
       <section className="card columns">
-        <div className="columns-head"><h3>Column guide ({shown.length} of {all.length})</h3><button type="button" className="btn small ghost" onClick={downloadCodebook}>Download as CSV</button></div>
+        <div className="columns-head"><h3>Column guide ({shown.length} of {all.length})</h3><span className="report-get"><DocButtons what="the column guide" make={() => ({ doc: guideDoc(), name: "column-guide" })} /><button type="button" className="btn small ghost" onClick={downloadCodebook}>CSV</button></span></div>
         <div className="toolbar"><label className="grow">Find a column<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="GOV_Q1, tokens, consent…" /></label></div>
         {parts.length === 0 && <p className="muted">No column matches.</p>}
         {parts.map((part) => (

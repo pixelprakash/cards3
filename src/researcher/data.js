@@ -90,7 +90,7 @@ export function wide(s) {
 }
 
 // the research team's decision travels with every export, after the participant's own data
-export const reviewColumns = (s, reviews) => { const r = reviewOf(reviews, s.id); return { reference: refOf(s.id), review_status: r.status, review_tags: r.tags.join("; "), review_note: r.note }; };
+export const reviewColumns = (s, reviews) => { const r = reviewOf(reviews, s.id); return { reference: refOf(s.id), review_done: reviews[s.id] ? 1 : 0, review_status: r.status, review_tags: r.tags.join("; "), review_note: r.note }; };
 
 // Column order: the first row's own order, then any extra keys, so a file always has the same columns for the same data.
 export function table(sessions, reviews = {}) {

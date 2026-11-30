@@ -31,3 +31,12 @@ export const STUDY = {
 };
 
 export const QUOTE = { text: "The future exists first in imagination, then in will, then in reality.", by: "Barbara M Hubbard", role: "futurist and author" };
+
+// The opening picture. Version 1 follows the research pack ("do not add buildings or people to it"). Versions 2, 3 and 4
+// show a university building (4 as a paper model), so before data collection the research team should choose ONE: set `version`, and set `toggle` to false.
+// While the switch is on, which picture a participant saw is not recorded.
+export const HERO = {
+  version: 4,   // V4 for now (30 November 2026)
+  toggle: true,
+  looks: [{ v: 1, name: "Sunrise" }, { v: 2, name: "The dome that opens" }, { v: 3, name: "The dome that turns to glass" }, { v: 4, name: "The next page is yours" }],
+};

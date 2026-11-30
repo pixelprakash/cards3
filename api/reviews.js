@@ -3,18 +3,20 @@
 //   GET /api/reviews                                    -> { reviews }
 //   PUT /api/reviews   { ids: [...], status }           the same decision for several responses
 //   PUT /api/reviews   { ids: [one], status?, tags?, note? }
-import { listReviews, saveReview } from "./_db.js";
+//   DELETE /api/reviews { ids: [...] }                    back to "not reviewed" (only the review goes; used by Undo)
+import { deleteReviews, listReviews, saveReview } from "./_db.js";
 import { bodyOf, json, researcher, text } from "./_guard.js";
 
 export const STATUSES = ["include", "exclude", "test", "bin"];
 const SESSION = /^[a-z0-9_-]{6,40}$/;
+const idsOf = (b) => { const ids = Array.isArray(b.ids) ? [...new Set(b.ids)] : []; return ids.length && ids.length <= 500 && ids.every((i) => typeof i === "string" && SESSION.test(i)) ? ids : null; };
 
 export default researcher({
   GET: async (req, res) => json(res, 200, { reviews: await listReviews() }),
   PUT: async (req, res) => {
     const b = bodyOf(req) || {};
-    const ids = Array.isArray(b.ids) ? [...new Set(b.ids)] : [];
-    if (!ids.length || ids.length > 500 || !ids.every((i) => typeof i === "string" && SESSION.test(i))) return json(res, 400, { error: "Choose between 1 and 500 responses." });
+    const ids = idsOf(b);
+    if (!ids) return json(res, 400, { error: "Choose between 1 and 500 responses." });
     const status = b.status === undefined ? null : STATUSES.includes(b.status) ? b.status : false;
     if (status === false) return json(res, 400, { error: "Not a known status." });
     const tags = b.tags === undefined ? null : Array.isArray(b.tags) ? [...new Set(b.tags.map((t) => text(t, 30)).filter(Boolean))].slice(0, 12) : false;
@@ -25,5 +27,10 @@ export default researcher({
     const reviews = [];
     for (const id of ids) reviews.push(await saveReview(id, { status, tags, note }));
     return json(res, 200, { reviews });
+  },
+  DELETE: async (req, res) => {
+    const ids = idsOf(bodyOf(req) || {});
+    if (!ids) return json(res, 400, { error: "Choose between 1 and 500 responses." });
+    return json(res, 200, { removed: await deleteReviews(ids) });
   },
 });
