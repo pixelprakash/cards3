@@ -10,7 +10,8 @@ let answer = null;
 const fake = createServer((req, res) => {
   let raw = ""; req.on("data", (d) => (raw += d)); req.on("end", () => {
     asked.push({ url: req.url, headers: req.headers, body: JSON.parse(raw || "{}") });
-    res.writeHead(answer.status || 200, { "content-type": "application/json" }); res.end(JSON.stringify(answer.body));
+    const now = Array.isArray(answer) ? answer.shift() : answer;   // a list answers one request after another
+    res.writeHead(now.status || 200, { "content-type": "application/json" }); res.end(JSON.stringify(now.body));
   });
 });
 await new Promise((r) => fake.listen(0, "127.0.0.1", r));
@@ -132,6 +133,22 @@ await t("a cut-off, refused, shapeless or failed reply is never shown as a story
   const before = asked.length;
   for (const bad of [{ id: "ssummary003" }, { id: "ssummary003", answers: [] }, { id: "ssummary003", answers: { learning_community_name: "x" } }, { answers }, { id: "ssummary003", answers: { ...answers, huge: Array(20).fill("x".repeat(1500)), more: Array(20).fill("y".repeat(1500)) } }]) assert.equal((await call(summary, bad)).code, 400);
   assert.equal(asked.length, before);
+});
+
+await t("a busy service or a spoiled reply is asked again, and the kind of failure is told without what was said", async () => {
+  console.error = () => {};
+  try {
+    const busy = { status: 503, body: { error: { code: 503, message: "SECRET-DETAIL" } } };
+    let before = asked.length; answer = [busy, reply({ parts: [{ text: "no headings" }] }), reply()];
+    const ok = await ask("ssummary010"); assert.deepEqual([ok.code, ok.body.retried, asked.length - before], [200, "http-503+shape", 3]);
+    before = asked.length; answer = busy; const no = await ask("ssummary011");
+    assert.deepEqual([no.code, no.body.why, asked.length - before], [502, "http-503+http-503+http-503", 3]);
+    assert.ok(!JSON.stringify(no.body).includes("SECRET-DETAIL"));
+    before = asked.length; answer = { status: 403, body: {} }; const key = await ask("ssummary012");
+    assert.deepEqual([key.body.why, asked.length - before], ["key", 1], "asking again cannot mend a refused key");
+    before = asked.length; answer = reply({ finishReason: "SAFETY", parts: [] }); const unsafe = await ask("ssummary013");
+    assert.deepEqual([unsafe.body.why, asked.length - before], ["cut-SAFETY", 1]);
+  } finally { console.error = quiet; }
 });
 
 await t("the setup check is for the signed-in researcher only, and shows no secret", async () => {

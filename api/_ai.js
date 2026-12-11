@@ -11,12 +11,14 @@ export const TARGET_WORDS = 300;
 export const TONE = "Hopeful, thoughtful, slightly dramatic";
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 // only the tests point this elsewhere, and it can only point at this machine
-const BASE = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.GEMINI_BASE_URL || "") ? process.env.GEMINI_BASE_URL : "https://generativelanguage.googleapis.com";
+const LOCAL = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.GEMINI_BASE_URL || "");
+const BASE = LOCAL ? process.env.GEMINI_BASE_URL : "https://generativelanguage.googleapis.com";
 // The model thinks before it writes, and the thinking counts towards this limit: it leaves room for both, and the visible
 // length is set by the prompt.
 const MAX_TOKENS = 16_000;
 const GIVE_UP_MS = 50_000;   // under the function's own limit (vercel.json), so the participant always gets an answer
 const TRY_MS = 40_000;
+const TRIES = 3, SPARE_MS = 12_000;
 
 // The prompt as written, with its blanks filled. The participant's answers go in the message, after a line that says
 // they are data: nothing a participant types is ever part of the instructions.
@@ -71,41 +73,59 @@ export function parseStory(raw) {
   return { title, story, choices: bullets(part("CHOICES SHOWN")), review: bullets(part("NEEDS REVIEW")) };
 }
 
-// why the service refused, in words for the setup check. Its own message is not passed on: it could repeat what was sent.
+// Why a try failed: words for the setup check, a short code that is safe to send to a browser (it holds nothing of what was
+// sent or said), and whether another try could help. The service's own message is not passed on: it could repeat what was sent.
 async function refusal(res) {
   const error = (await res.json().catch(() => null))?.error || {};
-  if (res.status === 401 || res.status === 403 || error.details?.some?.((d) => d.reason === "API_KEY_INVALID")) return "the AI key was refused: check GEMINI_API_KEY";
-  if (res.status === 402) return "the AI account has no credit left (402): check billing";
-  if (res.status === 404) return `the AI model "${MODEL}" was not found (404): check GEMINI_MODEL`;
-  if (res.status === 429) return "the AI service is over its limit (429): check billing and limits for the key's project";
-  return `the AI service answered with an error (${res.status})`;
+  if (res.status === 401 || res.status === 403 || error.details?.some?.((d) => d.reason === "API_KEY_INVALID")) return { error: "the AI key was refused: check GEMINI_API_KEY", code: "key" };
+  if (res.status === 402) return { error: "the AI account has no credit left (402): check billing", code: "credit" };
+  if (res.status === 404) return { error: `the AI model "${MODEL}" was not found (404): check GEMINI_MODEL`, code: "model" };
+  if (res.status === 429) return { error: "the AI service is over its limit (429): check billing and limits for the key's project", code: "limit", pause: 4000 };
+  return { error: `the AI service answered with an error (${res.status})`, code: `http-${res.status}`, pause: res.status >= 500 ? 1000 : undefined };
 }
 
-// -> { title, story, choices, review, model, promptVersion }, or { error: "short reason" }.
-// It never throws, and never logs what was sent.
+// One request. -> a story, or what refusal() describes; `pause` is set when it is worth asking again after that wait.
+async function once(body, key, ms) {
+  try {
+    // the key goes in a header, never in the address, so it does not appear in logs
+    const res = await fetch(`${BASE}/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, { method: "POST", body,
+      headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.timeout(ms) });
+    if (!res.ok) return await refusal(res);
+    const out = await res.json();
+    const first = out.candidates?.[0];
+    // only a finished piece of writing is shown: a cut-off one or a refusal leaves the participant with their summary
+    if (first?.finishReason !== "STOP") {
+      const why = String(first?.finishReason || out.promptFeedback?.blockReason || "no reply").replace(/[^A-Za-z_ ]/g, "").slice(0, 40);
+      return { error: `not finished (${why})`, code: `cut-${why}`, pause: /SAFETY|PROHIBITED|BLOCKLIST|SPII/.test(why) ? undefined : 300 };
+    }
+    const parsed = parseStory((first.content?.parts || []).filter((x) => !x.thought && typeof x.text === "string").map((x) => x.text).join(""));
+    if (!parsed) return { error: "the reply was not in the expected form", code: "shape", pause: 300 };
+    return { story: { ...parsed, model: out.modelVersion || MODEL, promptVersion: PROMPT_VERSION } };
+  } catch (e) {
+    return { error: `the request failed (${e?.name || "unknown"})`, code: e?.name === "TimeoutError" ? "timeout" : "network", pause: 300 };
+  }
+}
+
+// -> { title, story, choices, review, model, promptVersion }, or { error: "short reason", why: "code+code" }.
+// A busy service, a minute's limit or a spoiled reply is asked again while there is time; `retried` on a story says what
+// went wrong before it. It never throws, and never logs what was sent.
 export async function writeStory(answers, key, { previous = "" } = {}) {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: systemPrompt() }] },
     contents: [{ role: "user", parts: [{ text: userMessage(answers, previous) }] }],
     generationConfig: { maxOutputTokens: MAX_TOKENS, thinkingConfig: { thinkingLevel: "LOW" } },   // kept low: the participant is waiting
   });
-  const fail = (reason) => { console.error("[story]", reason); return { error: reason }; };
-  try {
-    const until = AbortSignal.timeout(GIVE_UP_MS);
-    // the key goes in a header, never in the address, so it does not appear in logs
-    const send = () => fetch(`${BASE}/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, { method: "POST", body,
-      headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.any([until, AbortSignal.timeout(TRY_MS)]) });
-    let res = await send();
-    if ([500, 502, 503].includes(res.status)) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }   // busy: once more
-    if (!res.ok) return fail(await refusal(res));
-    const out = await res.json();
-    const first = out.candidates?.[0];
-    // only a finished piece of writing is shown: a cut-off one or a refusal leaves the participant with their summary
-    if (first?.finishReason !== "STOP") return fail(`not finished (${first?.finishReason || out.promptFeedback?.blockReason || "no reply"})`);
-    const parsed = parseStory((first.content?.parts || []).filter((x) => !x.thought && typeof x.text === "string").map((x) => x.text).join(""));
-    if (!parsed) return fail("the reply was not in the expected form");
-    return { ...parsed, model: out.modelVersion || MODEL, promptVersion: PROMPT_VERSION };
-  } catch (e) {
-    return fail(`the request failed (${e?.name || "unknown"})`);
+  const until = Date.now() + GIVE_UP_MS, failed = [];
+  let last;
+  for (let i = 0; i < TRIES; i++) {
+    const left = until - Date.now();
+    if (i && left < SPARE_MS) break;   // another try could not finish in time
+    last = await once(body, key, Math.min(TRY_MS, left));
+    if (last.story) return failed.length ? { ...last.story, retried: failed.join("+") } : last.story;
+    console.error("[story]", last.error);
+    failed.push(last.code);
+    if (last.pause === undefined) break;
+    await new Promise((r) => setTimeout(r, LOCAL ? 5 : last.pause));
   }
+  return { error: last.error, why: failed.join("+") };
 }

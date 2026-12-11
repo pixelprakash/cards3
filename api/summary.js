@@ -47,5 +47,6 @@ export default async function handler(req, res) {
   }
 
   const out = await writeStory(answers, key, { previous });
-  return out.error ? json(res, 502, { error: "The story could not be written." }) : json(res, 200, out);
+  // `why` is a short code for the kind of failure (busy, limit, timeout...), so it can be traced without the host's logs
+  return out.error ? json(res, 502, { error: "The story could not be written.", why: out.why }) : json(res, 200, out);
 }
