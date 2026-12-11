@@ -26,12 +26,12 @@ export function gather(s) {
   const people = picked(CHOICE.S10, a.S10);
   if (people.length) add("S10", "Who helps people learn", "educators", { shared_guidance: a.S10?.none ? "No single group helps most often" : `Helps most often: ${people[0]}`, groups: people }, people);
   choice("S12", "Their roles", "roles");
-  choice("S13", "How learning is organised", "learning_models");
+  choice("S13", "How learning is organised", "learning_models", { note: "the first is the main approach" });
   choice("S15", "Where learning happens", "spaces", { note: "the first is the main place" });
   const m = a.S14;
   if (m) {
-    const moment = { idea: list(m.ideas), steps: list(m.steps), participants: list(m.who ?? m.whoPrefill), outcome: words(m.outcome) || undefined };
-    const shown = [...moment.idea, ...moment.steps, words(m.outcome)].filter(Boolean);
+    const moment = { idea: list(m.ideas), participants: list(m.who ?? m.whoPrefill), outcome: words(m.outcome) || undefined };
+    const shown = [...moment.idea, words(m.outcome)].filter(Boolean);
     if (shown.length) add("S14", "A learning moment", "learning_moment", moment, shown);
   }
   choice("S18", "How subjects come together", "subjects");
@@ -41,7 +41,7 @@ export function gather(s) {
   choice("S22", "Learning and work", "learning_and_work");
   choice("S24", "How much depends on AI", "technology");
   choice("S25", "Where AI has a role", "ai_activities");
-  choice("S27", "Finishing", "learning_completion");
+  choice("S27", "When learning is complete", "learning_completion");
   add("S29", "Anything else", "anything_else", { own_words: words(a.S29?.text) }, a.S29?.text);
   const jars = JARS.map((j) => [j.name, Number(a.S30?.[j.code]) || 0]).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]);
   if (jars.length) add("S30", "Effort and resources", "effort_out_of_20", { tokens: jars.map(([n, v]) => `${n}: ${v}`) }, jars.map(([n, v]) => `${n} ${v}`));
@@ -71,7 +71,7 @@ export function gather(s) {
 }
 
 // Fields that hold sentences the participant wrote, as against names of things they chose or added.
-const WRITTEN = new Set(["own_words", "details", "why_hard", "how", "turning_points", "idea", "steps", "outcome"]);
+const WRITTEN = new Set(["own_words", "details", "why_hard", "how", "turning_points", "idea", "outcome"]);
 function withoutWritten(v) {
   if (Array.isArray(v)) return v.map(withoutWritten);
   if (!v || typeof v !== "object") return v;

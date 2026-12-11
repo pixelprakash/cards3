@@ -2,8 +2,8 @@
 // "{name}" is replaced by the participant's working name. Do not use the words "institution" or "optional" in new text
 // (spec section 3); the only fixed research items that may use them are the 12 statements and the consent bullet.
 
-export const INSTRUMENT = "v3.0";
-export const PROMPT_VERSION = "F1";   // the design-fiction story prompt (api/_story_prompt.js)
+export const INSTRUMENT = "v3.1";
+export const PROMPT_VERSION = "F1.1";   // the design-fiction story prompt (api/_story_prompt.js)
 
 // ---------- Topics (colour pair, motif, everyday title, grey academic label) ----------
 // `screens` are the screen ids of the topic. Progress fills by topic (spec 7).
@@ -102,8 +102,8 @@ export const CHOICE = {
     ],
   },
   S08: {
-    kind: "single", col: "MEM_Q1", required: true, band: "first", own: "Add your own",
-    q: "Who can join {name}?", hint: "Choose one",
+    kind: "multi", prefix: "MEM_Q1", max: 4, all: true, required: true, band: "first", own: "Add your own",
+    q: "How can someone join {name}?", hint: "Select all that apply",
     options: [
       { code: "ANY", img: 1, label: "Anyone" },
       { code: "COND", img: 2, label: "People who meet set conditions" },
@@ -135,19 +135,20 @@ export const CHOICE = {
     ],
   },
   S12: {
-    kind: "multi", prefix: "ROLE", max: 3, required: false, band: "follow", own: "Add your own",
+    kind: "multi", prefix: "ROLE", max: 3, required: false, band: "follow", own: "Other roles",
     q: "What roles do the people you chose play at {name}?", hint: "Choose up to 3", youChose: "S10",
     options: [
-      { code: "EXPL", img: 1, label: "Explain" },
-      { code: "GUIDE", img: 2, label: "Guide" },
-      { code: "CHAL", img: 3, label: "Challenge and give feedback" },
-      { code: "JUDGE", img: 4, label: "Judge what people achieved" },
-      { code: "SUPP", img: 5, label: "Support and connect" },
+      { code: "EXPL", img: 1, label: "Explain ideas and demonstrate skills" },
+      { code: "GUIDE", img: 2, label: "Guide practice and give feedback" },
+      { code: "CHAL", img: 3, label: "Challenge learners to go further" },
+      { code: "JUDGE", img: 4, label: "Assess or certify what learners have achieved" },
+      { code: "SUPP", img: 5, label: "Connect learners with people, places or resources" },
     ],
   },
   S13: {
-    kind: "multi", prefix: "ORG", max: 2, required: true, band: "first", own: "Add your own",
-    q: "At {name}, how is learning shaped?", hint: "Choose up to 2",
+    kind: "main", prefix: "ORG", mainCol: "ORG_MAIN", max: 2, keepHint: true, required: true, band: "first", own: "Share your own dream learning arrangements",
+    q: "At {name}, how is learning organised?", hint: "Choose up to 2. Your first choice is the main approach.",
+    badge: "Main",
     options: [
       { code: "COURSE", img: 1, label: "Through set courses and semesters, as most colleges do now" },
       { code: "PROJ", img: 2, label: "Around projects and real-world problems" },
@@ -157,8 +158,8 @@ export const CHOICE = {
     ],
   },
   S15: {
-    kind: "main", prefix: "PLC", mainCol: "PLC_MAIN", max: 3, required: true, band: "first", own: "Add your own",
-    q: "Where does learning happen at {name}?", hint: "Tap the main place first. Then add up to 2 more.",
+    kind: "main", prefix: "PLC", mainCol: "PLC_MAIN", max: 2, keepHint: true, required: true, band: "first", own: "Describe your own space or place",
+    q: "Where does learning happen at {name}?", hint: "Choose up to 2. Your first choice is the main approach.",
     badge: "Main",
     options: [
       { code: "CLASS", img: 1, label: "Classrooms" },
@@ -223,13 +224,14 @@ export const CHOICE = {
     ],
   },
   S27: {
-    kind: "multi", prefix: "FIN", max: 2, required: false, band: "first", own: "Add your own",
-    q: "When do most people finish their learning?", hint: "Choose up to 2",
+    kind: "multi", prefix: "FIN", max: 2, keepHint: true, required: false, band: "first", own: "Add your own",
+    q: "When is a learning journey considered complete?", hint: "Choose up to 2. A person may complete one journey and return to learning later.",
     options: [
       { code: "SET", img: 1, label: "After a set length of time (for example, 3 years)" },
       { code: "SHOW", img: 2, label: "When they show they can do what they set out to do" },
       { code: "READY", img: 3, label: "When they decide they are ready" },
       { code: "NONE", img: 4, label: "There is no finish line; people keep coming back" },
+      { code: "VARY", img: 5, label: "Different journeys have different endpoints" },
     ],
   },
 };
@@ -285,11 +287,9 @@ export const PEDAGOGY = {
   q: "Picture one important moment of learning at {name}.",
   parts: [
     { id: 1, title: "What are people exploring, practising or creating?", empty: "Add ideas", unit: ["idea", "ideas"] },
-    { id: 2, title: "What do learners do, step by step?", empty: "Add steps", unit: ["step", "steps"] },
-    { id: 3, title: "Who or what takes part?", empty: "Add people or things", unit: ["person", "people"], prefill: "Filled from your earlier answers" },
-    { id: 4, title: "What might people make, understand or change?", empty: "Describe", unit: ["answer", "answers"] },
+    { id: 2, title: "Who or what takes part?", empty: "Add people or things", unit: ["person", "people"], prefill: "Filled from your earlier answers" },
+    { id: 3, title: "What might people make, understand or change?", empty: "Describe", unit: ["answer", "answers"] },
   ],
-  stepExample: "Walk the river bank and map the damage",
   whoNote: "From your earlier answers. Change anything.",
   whoEmpty: "Add the people or things that take part.",
   outcomeChips: ["They make…", "They understand…", "They change…"],
@@ -311,7 +311,7 @@ export const FIRST_PRACTICE = {
   placeholder: "For example: Every learner co-teaches one season with a river elder.",
 };
 export const YESNO = {
-  q: "Do different matters get decided in different ways?", follow: "Which matters, and how?",
+  q: "Do different kinds of decisions use different processes?", follow: "Which decisions use another process, and who takes part?",
   placeholder: "For example: money by an elected board, projects by the people in them.",
 };
 

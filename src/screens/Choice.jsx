@@ -57,10 +57,10 @@ export default function Choice({ id }) {
   const none = (on) => { save({ none: on }); };
 
   const chose = cfg.youChose ? chosenGroups(session) : null;
-  const hint = limited && cfg.kind !== "single" ? `Up to ${cfg.max}. Tap one to swap.` : cfg.hint;
+  const hint = limited && cfg.kind !== "single" && !cfg.keepHint && !cfg.all ? `Up to ${cfg.max}. Tap one to swap.` : cfg.hint;
 
   return (
-    <Frame id={id} band={cfg.band} status={cfg.kind === "single" ? undefined : ans.sel.length ? `${ans.sel.length} of ${limit(cfg)} chosen` : ""}>
+    <Frame id={id} band={cfg.band} status={cfg.kind === "single" ? undefined : ans.sel.length ? `${ans.sel.length}${cfg.all ? "" : ` of ${limit(cfg)}`} chosen` : ""}>
       <Heading>{fill(cfg.q, session)}</Heading>
       <p className="hint">{hint}</p>
       {chose && chose.length > 0 && <p className="youchose">You chose: {chose.join(" · ")}</p>}

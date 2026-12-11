@@ -27,7 +27,7 @@ import { ratio, aa } from "../src/flow/contrast.js";
 import { gather, storyInput } from "../src/summary/answers.js";
 import { keptStory, storyText, storyTitle } from "../src/summary/text.js";
 import { PROMPT_TEMPLATE } from "../api/_story_prompt.js";
-import { parseStory, systemPrompt } from "../api/_ai.js";
+import { parseStory, systemPrompt, OPENINGS } from "../api/_ai.js";
 import { ALT, LANDMARKS, sceneSVG, iconSVG } from "../src/art/scene.js";
 import { STUDY } from "../src/content/landing.js";
 import { SPARK_SETS, promptsOf } from "../src/content/sparks.js";
@@ -71,7 +71,8 @@ t("the landing page does not show the sentence that names the IDEA scale (it is 
 t("option counts match the option scene folders in the pack", () => {
   for (const d of readdirSync("files/04_Option_scenes")) {
     const id = d.split("_")[0]; const have = readdirSync(`files/04_Option_scenes/${d}`).filter((f) => f.endsWith(".png")).length;
-    const cfg = C.CHOICE[id]; assert.ok(cfg, `no config for ${id}`); assert.equal(cfg.options.length, have, id);
+    const added = { S27: 1 }[id] || 0;   // "Different journeys have different endpoints", asked for after the pack
+    const cfg = C.CHOICE[id]; assert.ok(cfg, `no config for ${id}`); assert.equal(cfg.options.length, have + added, id);
   }
 });
 t("12 statements are in the fixed order, 6 and 6, with the pack's item codes", () => {
@@ -311,16 +312,17 @@ t("story: the prompt is the research team's, word for word, with only its three 
   const filled = systemPrompt();
   const team = PROMPT_TEMPLATE.split("PARTICIPANT_ANSWERS:\n{")[0].replace("{150 or 300}", "300").replace("{Hopeful / Thoughtful / More dramatic}", "Hopeful, thoughtful, slightly dramatic").trim();
   assert.ok(filled.startsWith(`${team}\n\nHOW TO CARRY THIS OUT`), "the team's words come first, unchanged; the app's notes follow");
+  for (const o of OPENINGS) assert.ok(systemPrompt(o).includes(`Begin the STORY with ${o},`), o);
 });
 t("story: the input is the participant's answers with their screen numbers, never the twelve statements, and says whether words may be quoted", () => {
   const s = filled(); s.a.S31 = { v: { LECT: "K", EXAM: "D", SEM: "C" }, how: { SEM: "shorter blocks" } }; s.a.S36 = { IDEA_01: 4 }; s.a.S39 = { pos: "my reflection afterwards" };
   const input = storyInput(s), text = JSON.stringify(input);
   assert.equal(input.learning_community_name, s.name.final || s.name.first); assert.equal(input.include_open_reflection, false); assert.equal(storyInput(s, { includeReflection: true }).include_open_reflection, true);
-  const w = filled(); w.a.S04 = { text: "WRITTEN-wish" }; w.a.S07 = { yn: "Y", text: "WRITTEN-matters" }; w.a.S14 = { ideas: ["WRITTEN-idea"], steps: ["WRITTEN-step"], who: ["Fellow learners"], outcome: "WRITTEN-outcome" };
+  const w = filled(); w.a.S04 = { text: "WRITTEN-wish" }; w.a.S07 = { yn: "Y", text: "WRITTEN-matters" }; w.a.S14 = { ideas: ["WRITTEN-idea"], who: ["Fellow learners"], outcome: "WRITTEN-outcome" };
   w.a.S29 = { text: "WRITTEN-else" }; w.a.S31 = { v: { SEM: "C" }, how: { SEM: "WRITTEN-how" } }; w.a.S32 = { text: "WRITTEN-first" }; w.a.S35 = { tp: ["WRITTEN-turn"] };
   const kept = storyInput(w), told = JSON.stringify(storyInput(w, { includeReflection: true }));
   assert.ok(!JSON.stringify(kept).includes("WRITTEN"), "without the tick, nothing written is sent");
-  for (const k of ["wish", "matters", "idea", "step", "outcome", "else", "how", "first", "turn"]) assert.ok(told.includes(`WRITTEN-${k}`), k);
+  for (const k of ["wish", "matters", "idea", "outcome", "else", "how", "first", "turn"]) assert.ok(told.includes(`WRITTEN-${k}`), k);
   assert.ok(!("opening_wish" in kept) && !("anything_else" in kept), "an answer that was only writing is left out");
   assert.deepEqual([kept.governance_by_matter.varies, kept.learning_moment.participants], [true, ["Fellow learners"]]);
   assert.equal(input.governance.screen, "S06"); assert.ok(input.governance.who_decides);

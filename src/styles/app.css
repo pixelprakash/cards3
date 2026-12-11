@@ -244,8 +244,6 @@ button, label, a, input, summary { touch-action: manipulation; -webkit-tap-highl
 .area .field { padding-bottom: 56px; }
 .area.row .field, .area.row:first-of-type .field { padding-bottom: 15px; }
 .area.has-spark .field, .area.row.has-spark .field { padding-bottom: 64px; }
-.step-spark { grid-column: 3 / -1; justify-self: end; }
-.step-spark .spark-btn { position: relative; right: auto; bottom: auto; margin-top: 4px; }
 .row-x { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border: 0; background: transparent; border-radius: 50%; display: grid; place-items: center; color: var(--sub); }
 .spark-btn { position: absolute; right: 8px; bottom: 8px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; }
 .spark-btn[data-hint="intro"], .spark-btn:focus-visible { z-index: 2; }
@@ -348,20 +346,6 @@ button, label, a, input, summary { touch-action: manipulation; -webkit-tap-highl
 .chev { grid-column: 2; grid-row: 1 / span 2; width: 10px; height: 10px; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(45deg); margin-right: 6px; }
 .pnl.open .chev { transform: rotate(-135deg); }
 .pnl-b { padding: 0 18px 18px; }
-.steps { list-style: none; display: grid; gap: 10px; margin-top: 10px; }
-.steps li { display: grid; grid-template-columns: 18px 4.2rem minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.grip { color: var(--edge); cursor: grab; font-size: 12px; letter-spacing: -2px; }
-.step-l { font-weight: 700; font-size: var(--fs-sm); }
-.step-btns { display: flex; }
-.step-btns button { width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; color: var(--sub); }
-.step-btns button[disabled] { opacity: 0.3; cursor: default; }
-/* on a phone the box has the whole width: beside the label and the arrows only a few letters showed */
-@media (max-width: 560px) {
-  .steps li { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 4px; }
-  .steps li > .field { grid-column: 1 / -1; grid-row: 2; }
-  .steps li > .step-btns { grid-column: 3; grid-row: 1; }
-  .steps li > .step-spark { grid-column: 1 / -1; grid-row: 3; }
-}
 
 /* S17 */
 .halfway .q { margin-top: 18px; }

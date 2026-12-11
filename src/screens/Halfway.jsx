@@ -16,7 +16,7 @@ export function summaryLines(s) {
   const g = a.S06; if (g?.sel[0]) lines.push(g.sel[0] === "OWN" ? `${own(g)} makes most decisions.` : SENTENCES.GOV_Q1[g.sel[0]]);
   const m = a.S08, m2 = a.S09;
   if (m?.sel[0]) {
-    let t = m.sel[0] === "OWN" ? `${own(m)} can join.` : SENTENCES.MEM_Q1[m.sel[0]];
+    let t = m.sel.map((c) => (c === "OWN" ? `${own(m)} can join.` : SENTENCES.MEM_Q1[c])).join(" ");
     const how = (m2?.sel || []).map((c) => (c === "OWN" ? low(own(m2)) : SENTENCES.MEM_Q2[c])).filter(Boolean);
     if (how.length) t += ` People take part ${how.join(" and ")}.`;
     lines.push(t);

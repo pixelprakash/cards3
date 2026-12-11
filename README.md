@@ -154,7 +154,7 @@ Built to the research team's brief "Review_Design_Fiction" (30 November 2026), t
 3. **The story:** marked "A story, not a prediction", with **Edit story** · **Try another version** · **Use this on my postcard** (its title becomes the headline, which can be changed), the question "Does this story reflect your choices?" (**Yes** · **Edit** · **Remove details**, which rewrites it without added details), the AI's own lists of choices shown and of details added or missing, **Remove the story**, and the summary below.
 4. **If the AI cannot be reached**, no story is made up: the page says the preview is not available and keeps the summary.
 
-- **The prompt** is copied word for word into `api/_story_prompt.js` (a check compares its fingerprint). Only its three blanks are filled: 300 words, the tone "Hopeful, thoughtful, slightly dramatic", and the answers as structured data with screen numbers. After the team's words come a few notes from the app (length, show the choices through what people do, no personal names, do not open on the weather), because test stories needed them. Answers are sent as data, never as instructions, without the session id. The model is told the place's name.
+- **The prompt** is copied word for word into `api/_story_prompt.js` (a check compares its fingerprint). Only its three blanks are filled: 300 words, the tone "Hopeful, thoughtful, slightly dramatic", and the answers as structured data with screen numbers. After the team's words come a few notes from the app (length, show the choices through what people do, no personal names, no survey phrases, no invented people or rules, and a different way of opening picked for each story), because test stories needed them. Answers are sent as data, never as instructions, without the session id. The model is told the place's name.
 - **Nothing is written until the participant asks** (before, it was written during the statements). Their answers are never changed by it.
 - **Data:** `AI_status` (`done`, `failed`, `pending`, `cancelled`), `AI_title`, `AI_text`, `AI_edit_text`, `AI_choices_shown`, `AI_needs_review`, `story_choice` (`story`, `removed`, `summary only`), `story_include_reflection`, `story_versions`, `story_reflects_choices`, `story_details_removed`, `headline_source`; `AI_prompt_version` is `F1`.
 
@@ -167,13 +167,23 @@ Built to the research team's brief "Review_Design_Fiction" (30 November 2026), t
 - If the postcard headline is skipped, it is now the kept story's title, or else "[Name] is alive" (before: the first sentence of the description).
 - The consent screen still says "An AI tool will turn your choices into a short description" (approved wording, unchanged), while the story is now optional. "About this study" says it is on request. Check both with the ethics approval.
 
-**Not yet done from the same document** (changes to earlier screens, some of which change the recorded data): S07 wording and follow-up question; S08 to "select all that apply"; S12 new role options; S13 new question and own-option wording; S14 remove one part (the picture shows the steps) and place it after S15; S15 new help and own-option wording; S27 new question, help and an added option.
+**Changes to earlier screens from the same document** (recorded as version `v3.1`; earlier responses say `v3.0`):
+
+- **S07:** new question and follow-up.
+- **S08:** "How can someone join?", select all that apply. Export columns are now `MEM_Q1_ANY`, `MEM_Q1_COND` and so on.
+- **S12:** new role wording. The codes are unchanged, so compare versions before pooling: `SUPP` was "Support and connect" and is now "Connect learners with people, places or resources".
+- **S13:** "how is learning organised?", up to 2, the first is the main approach (new column `ORG_MAIN`).
+- **S14:** the step-by-step part is removed. Steps already recorded stay in the export.
+- **S15:** up to 2 (it was 3), the first is the main one.
+- **S27:** new question and help, and a fifth option, "Different journeys have different endpoints" (its small picture was drawn for the app).
+
+**To confirm with Sal:** S13 keeps "At {name}," in front of the new question, as the other screens do. S08's three options are unchanged under the new question. The document notes that S15 appears before S14; the app does that on purpose (original spec), so the order is unchanged.
 
 ## Spark prompts
 
 The prompts come from the research team's documents in `src/Prompts`. **Those documents are not in the repository** (they hold unpublished analysis notes). `src/content/sparks.js` is generated from them with `python3 -I scripts/make-sparks.py .`; `npm run check` always checks the list against its verified fingerprint, and also compares it with the documents word for word on a copy that has them. As the research team asked (29 Nov 2026), **only the sentences numbered 1 to n are used, and that number is the code recorded when a participant sees one**; the red notes and the group headings are ignored.
 
-Sparks are on S04, S14 parts 1, 2 and 4, S29, S32, S35 (first turning point) and S40. The spark button is only the app's own diamond mark, the same everywhere. Its words ("Need a spark?", "Another spark") show as a small hint beside it for a few seconds when it appears, and again under a pointer or keyboard focus. The mark floats briefly, then rests (no movement if the device asks for less). One prompt for each tap, in a random order fixed for each participant, none repeated until all are seen; `<Name>` becomes the working name. Exports add `S04_sparks_seen`, `S14P1_sparks_seen`, `S14P2_sparks_seen`, `S14P4_sparks_seen`, `S29_sparks_seen`, `S32_sparks_seen`, `S35_sparks_seen` and `S40_sparks_seen` (numbers in the order shown) and `spark_set`, and the Excel file has a "Spark prompts" sheet to read the numbers against.
+Sparks are on S04, S14 parts 1 and 3, S29, S32, S35 (first turning point) and S40. The spark button is only the app's own diamond mark, the same everywhere. Its words ("Need a spark?", "Another spark") show as a small hint beside it for a few seconds when it appears, and again under a pointer or keyboard focus. The mark floats briefly, then rests (no movement if the device asks for less). One prompt for each tap, in a random order fixed for each participant, none repeated until all are seen; `<Name>` becomes the working name. Exports add `S04_sparks_seen`, `S14P1_sparks_seen`, `S14P2_sparks_seen`, `S14P4_sparks_seen`, `S29_sparks_seen`, `S32_sparks_seen`, `S35_sparks_seen` and `S40_sparks_seen` (numbers in the order shown) and `spark_set`, and the Excel file has a "Spark prompts" sheet to read the numbers against.
 
 ## The server
 
@@ -226,7 +236,7 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 9. **Skip** is hidden once something on the screen is answered. **Statements** scroll to the next one after a tap. Both can change the paradata (skips, time per screen), so compare with this in mind.
 10. **Layout of three screens:** on S04 the sentence starters sit under the text box; on S40 the headline box comes before the postcard, and the empty card says "Your headline will appear here" instead of showing the example; on S14 "Next part" is a full-width button.
 11. **S02:** the line "Shown after you agree." was a design note and is removed. **S36:** "Almost there." is the heading and the rest of the sentence is in text size.
-12. **S14:** the footer button reads "Next part" and opens parts 2 to 4 in turn; panels no longer close by themselves. This can change which parts people fill in.
+12. **S14:** the footer button reads "Next part" and opens parts 2 and 3 in turn; panels no longer close by themselves. This can change which parts people fill in.
 13. **Requirements** show quietly above Next before it is pressed. **Topics** says "Done", "Skipped" or "Not opened". **Option pictures** are larger (64px) with a little more contrast and colour, the same for every option.
 14. **Ending:** a line saying whether the answers arrived, and "Start a new one". **S38** is replaced: see "The story on S38".
 15. **About this study** names the AI tool (Gemini, made by Google; it was Claude until December 2026). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".

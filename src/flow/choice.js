@@ -22,7 +22,7 @@ export function toggle(cfg, ans, code, screen) {
     const sel = a.sel.filter((c) => c !== code);
     return { ans: { ...a, sel, own: code === "OWN" ? "" : a.own }, msg: "" };
   }
-  if (a.sel.length >= cfg.max) return { ans: a, msg: `Up to ${cfg.max}. Tap one to swap.` };
+  if (a.sel.length >= cfg.max) return { ans: a, msg: cfg.keepHint ? cfg.hint : `Up to ${cfg.max}. Tap one to swap.` };
   const pair = (CONFLICTS[screen] || []).find((p) => p.includes(code) && a.sel.some((c) => p.includes(c) && c !== code));
   if (pair) {
     const other = pair.find((c) => c !== code);

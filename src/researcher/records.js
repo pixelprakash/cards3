@@ -89,7 +89,7 @@ export function readable(session) {
     add(id, cfg.q, values);
     if (cfg.kind === "main" && x.none) add(id, "Main choice", "No single one");
   }
-  if (a.S07?.yn) add("S07", "Do different matters get decided in different ways?", [a.S07.yn === "Y" ? "Yes" : "No", a.S07.text]);
+  if (a.S07?.yn) add("S07", "Do different kinds of decisions use different processes?", [a.S07.yn === "Y" ? "Yes" : "No", a.S07.text]);
   const m = a.S14;
   if (m) {
     add("S14", "Exploring, practising or creating", m.ideas);

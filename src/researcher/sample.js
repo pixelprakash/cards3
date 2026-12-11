@@ -21,7 +21,7 @@ export function makeSamples(n = 60) {
     const upTo = (id) => ORDER.indexOf(furthest) > ORDER.indexOf(id);
     for (const cid of Object.keys(CHOICE)) if (upTo(cid) && (CHOICE[cid].required || r() < 0.75)) a[cid] = ch(cid);
     if (upTo("S07") && r() < 0.5) a.S07 = { yn: "Y", text: "Money is decided by the board, projects by their own people." };
-    if (upTo("S14") && r() < 0.6) a.S14 = { ideas: [pick(WORDS)], steps: ["Walk the river bank", "Map the damage"], who: ["Fellow learners", "AI tools"], whoPrefill: ["Fellow learners"], outcome: "They make a map.", chips: ["They make…"], sparks: 1, open: 0 };
+    if (upTo("S14") && r() < 0.6) a.S14 = { ideas: [pick(WORDS)], who: ["Fellow learners", "AI tools"], whoPrefill: ["Fellow learners"], outcome: "They make a map.", chips: ["They make…"], sparks: 1, open: 0 };
     if (upTo("S17")) a.S17 = { path: r() < 0.5 ? "DETAIL" : "CONTINUE" };
     if (upTo("S19") && a.S17.path === "DETAIL") a.S19 = Object.fromEntries(ASSESSMENT.rows.map((row) => [row.id, { sel: [pick(row.options).code], own: "" }]));
     if (upTo("S30")) { const t = {}; let left = 20; JARS.forEach((j, i) => { const v = i === JARS.length - 1 ? left : Math.min(10, Math.floor(r() * (left + 1) * 0.6)); t[j.code] = v; left -= v; }); a.S30 = t; }

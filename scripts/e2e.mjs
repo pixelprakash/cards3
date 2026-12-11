@@ -152,7 +152,7 @@ try {
     assert.ok(sent?.submittedAt, "this response is on the server, submitted");
     assert.deepEqual([sent.consent?.ok, sent.design?.start, sent.design?.how, Object.keys(sent.a.S36 || {}).length, Object.keys(sent.a.S37 || {}).length], [true, design, "link", 6, 6], "consent, design and all twelve statements arrived");
     assert.ok(seen.length >= 25, `the long path was taken (${seen.length} screens)`);
-    assert.deepEqual([sent.ai?.status, sent.ai?.use, sent.ai?.check, sent.ai?.promptVersion, sent.a.S40?.headlineFrom], ["done", "story", "yes", "F1", "story"], "the story and what they did with it arrived");
+    assert.deepEqual([sent.ai?.status, sent.ai?.use, sent.ai?.check, sent.ai?.promptVersion, sent.a.S40?.headlineFrom], ["done", "story", "yes", "F1.1", "story"], "the story and what they did with it arrived");
     assert.equal(sent.a.S40.headlineUsed, sent.ai.title);
     // the postcard can be taken away, as a picture and as a PDF
     await page(`window.files = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.lastBlob = b; return make(b); }; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { files.push({ name: this.download, size: window.lastBlob.size }); return; } return click.call(this); };`);
@@ -195,19 +195,19 @@ try {
     await page(`localStorage.clear()`);
   });
 
-  await test("the learning moment: the footer button walks through its four parts before leaving", async () => {
+  await test("the learning moment: the footer button walks through its three parts before leaving", async () => {
     await seed({ furthest: "S14" }); await open("/#/s/S14");
     const labels = [];
-    for (let i = 0; i < 4; i++) { labels.push(await on(`return Q('.btn.go').textContent.replace('→','').trim() + ' ' + (Q('.pnl.open .pnl-t')?.textContent[0] || '-')`)); await on(`Q('.btn.go').click()`); await sleep(600); }
-    assert.deepEqual(labels, ["Next part 1", "Next part 2", "Next part 3", "Next 4"]);
+    for (let i = 0; i < 3; i++) { labels.push(await on(`return Q('.btn.go').textContent.replace('→','').trim() + ' ' + (Q('.pnl.open .pnl-t')?.textContent[0] || '-')`)); await on(`Q('.btn.go').click()`); await sleep(600); }
+    assert.deepEqual(labels, ["Next part 1", "Next part 2", "Next 3"]);
     assert.notEqual(await on(`return at()`), "S14");
   });
 
-  await test("sparks: in every one of the 8 places, a tap shows a new prompt from its own set, and the IDs are kept", async () => {
-    const places = [["S04", "S04", null], ["S14", "S14P1", "p1"], ["S14", "S14P2", "p2"], ["S14", "S14P4", "p4"], ["S29", "S29", null], ["S32", "S32", null], ["S35", "S35", null], ["S40", "S40", null]];
+  await test("sparks: in every one of the 7 places, a tap shows a new prompt from its own set, and the IDs are kept", async () => {
+    const places = [["S04", "S04", null], ["S14", "S14P1", "p1"], ["S14", "S14P4", "p4"], ["S29", "S29", null], ["S32", "S32", null], ["S35", "S35", null], ["S40", "S40", null]];
     for (const [screen, set, part] of places) {
       await seed({ furthest: "S40", a: { S17: { path: "DETAIL" } } }); await open(`/#/s/${screen}`);
-      if (part && part !== "p1") { await on(`QA('.pnl-h button')[${part === "p2" ? 1 : 3}].click()`); await sleep(500); }
+      if (part && part !== "p1") { await on(`QA('.pnl-h button')[2].click()`); await sleep(500); }
       const shown = [];
       for (let i = 0; i < 4; i++) { await on(`(i => i === 0 ? Q('.spark-btn').click() : press('Another spark'))(${i})`); await sleep(250); shown.push(await on(`return Q('.spark-text').textContent`)); }
       assert.equal(new Set(shown).size, 4, `${set}: four taps, four different prompts`);

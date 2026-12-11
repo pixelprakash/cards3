@@ -34,9 +34,9 @@ export function codebook() {
     add(part, `${cfg.prefix || cfg.col}_OWN_text`, "Words of their own option (only if someone added one)");
     add(part, `order_${id}`, "Order in which the options were shown to this person");
   }
-  add("S07 Decisions", "GOV_Q2", "Do different matters get decided in different ways?", "Y or N"); add("S07 Decisions", "GOV_Q2_text", "Which matters, and how");
+  add("S07 Decisions", "GOV_Q2", "Do different kinds of decisions use different processes?", "Y or N"); add("S07 Decisions", "GOV_Q2_text", "Which decisions use another process, and who takes part");
   for (let i = 1; i <= 3; i++) add("S14 A learning moment", `MOM_WHAT_${i}`, `Idea ${i}: exploring, practising or creating`);
-  for (let i = 1; i <= 5; i++) add("S14 A learning moment", `MOM_STEP_${i}`, `Step ${i}, in the final order`);
+  for (let i = 1; i <= 5; i++) add("S14 A learning moment", `MOM_STEP_${i}`, `Step ${i}, in the final order (asked up to version v3.0 only)`);
   add("S14 A learning moment", "MOM_WHO_prefill", "Filled in from earlier answers"); add("S14 A learning moment", "MOM_WHO_final", "Who or what takes part, at the end"); add("S14 A learning moment", "MOM_OUTCOME", "What people make, understand or change"); add("S14 A learning moment", "MOM_OUTCOME_chips", "Starter chips used"); add("S14 A learning moment", "MOM_sparks", "Taps on Need a spark");
   add("S17 Halfway", "path_choice", "Add more detail, or continue", "DETAIL or CONTINUE");
   for (const row of ASSESSMENT.rows) { for (const o of row.options) add("S19 Assessment", `${row.col}_${o.code}`, q(o.label), YES); add("S19 Assessment", `${row.col}_OWN`, "Own option, in their words"); add("S19 Assessment", `order_S19_${row.id}`, "Order shown"); }

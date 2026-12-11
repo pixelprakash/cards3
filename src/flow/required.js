@@ -20,9 +20,9 @@ export function check(id, s) {
     case "S02": return s.consent?.ok ? null : "Tick the box to continue";
     case "S03": { const n = String(s.name?.first || "").trim().length; return n >= 2 && n <= 46 ? null : "Type a name to continue"; }
     case "S04": return words(a.S04?.text) >= 3 ? null : "Write a sentence to continue";
-    case "S05": case "S13": case "S15": case "S10":
+    case "S05": case "S08": case "S13": case "S15": case "S10":
       return picked(a[id]) ? null : "Choose at least one to continue";
-    case "S06": case "S08":
+    case "S06":
       return picked(a[id]) ? null : "Choose one to continue";
     case "S30": {
       const sum = Object.values(a.S30 || {}).reduce((t, n) => t + (Number(n) || 0), 0);

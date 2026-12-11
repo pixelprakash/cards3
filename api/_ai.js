@@ -5,7 +5,7 @@
 // sent, and its terms rule out personal information. The code cannot tell which tier a key is on.
 import { PROMPT_TEMPLATE } from "./_story_prompt.js";
 
-export const PROMPT_VERSION = "F1";   // design fiction, first version
+export const PROMPT_VERSION = "F1.1";   // the team's first design-fiction prompt, with the app's notes below
 // The two choices the prompt leaves open: its length, and the tone the research team asked for by default.
 export const TARGET_WORDS = 300;
 export const TONE = "Hopeful, thoughtful, slightly dramatic";
@@ -26,15 +26,27 @@ const [INSTRUCTIONS, ANSWERS_HEADING] = (() => {
   return [PROMPT_TEMPLATE.slice(0, at).replace("{150 or 300}", String(TARGET_WORDS)).replace("{Hopeful / Thoughtful / More dramatic}", TONE).trim(), "PARTICIPANT_ANSWERS:"];
 })();
 // Notes from the app, kept apart from the team's wording: they say how to carry it out, after test stories came out
-// short, alike, with invented names, and in the survey's own words.
+// short, alike, with invented names or rules, and in the survey's own words. A model writing one story cannot know what
+// the others began with, so the app picks the way in for each one.
+export const OPENINGS = [
+  "a line that someone is saying",
+  "something being held, mended or passed from one person to another",
+  "a sound",
+  "a question that someone has just asked",
+  "a small thing that has just gone wrong",
+  "someone arriving",
+  "two people disagreeing about how to do something",
+];
 const NOTES = [
   "HOW TO CARRY THIS OUT (this adds to the instructions above and changes none of them)",
   "- Length: the STORY is 280 to 320 words, in three or four short paragraphs. Count before you answer. If it is under 280, stay longer with the moment, the conversation or the decision; do not add facts.",
   "- Tell it as things happening: people act and speak. Show each choice through what someone does. Put the choices in everyday words of your own, not the wording of the answers, and never list them inside the STORY.",
   '- Give nobody a personal name: the instructions above rule out named people. Write "a learner", "a neighbour", "the guide".',
-  "- Open on what a person is doing, not on the weather or the light.",
+  '- These are survey phrases. Never write them in the STORY, say what happens instead: "set conditions", "entry conditions", "side by side", "real-world problem", "knowledge holders", "practitioners from work", "life-wide", "for its own sake", "core member".',
+  "- Fill no gaps with new facts. Only the kinds of people the answers name take part in guiding (for example, add no elders or officials of your own). If the answers do not say how decisions are made, give no rule or custom for it: leave the decision still being talked about.",
 ].join("\n");
-export const systemPrompt = () => `${INSTRUCTIONS}\n\n${NOTES}`;
+export const systemPrompt = (opening = OPENINGS[Math.floor(Math.random() * OPENINGS.length)]) =>
+  `${INSTRUCTIONS}\n\n${NOTES}\n- Begin the STORY with ${opening}, not with the weather or the light, and not with the words "A learner".`;
 const REMOVE_DETAILS = "The participant read the story below and asked for added details to be removed. Write it again, still as a story: one day, with people doing and saying things, in flowing paragraphs. Take out the added facts, including those listed under NEEDS REVIEW, and anything else the answers do not support, and leave what is missing open. It must not become a list or a summary of the answers; it may be shorter than the length asked for. Use the same four output headings.";
 
 export function userMessage(answers, previous) {
