@@ -102,7 +102,7 @@ await t("the story request carries the research team's prompt, keeps answers apa
   const q = asked.at(-1);
   assert.equal(q.url, "/v1beta/models/gemini-3.8-flash:generateContent", "no key in the address");
   assert.equal(q.headers["x-goog-api-key"], "test-only-not-a-key");
-  assert.deepEqual(q.body.generationConfig, { maxOutputTokens: 16000, thinkingConfig: { thinkingLevel: "MEDIUM" } });
+  assert.deepEqual(q.body.generationConfig, { maxOutputTokens: 16000, thinkingConfig: { thinkingLevel: "LOW" } });
   const system = q.body.systemInstruction.parts[0].text;
   assert.equal(system, systemPrompt());
   assert.ok(system.startsWith("You are writing a short design-fiction story") && system.includes("TARGET_WORDS: 300") && system.includes("TONE: Hopeful, thoughtful, slightly dramatic") && !/[{}]/.test(system));

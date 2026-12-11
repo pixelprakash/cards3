@@ -66,7 +66,7 @@ export async function writeStory(answers, key, { previous = "" } = {}) {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: systemPrompt() }] },
     contents: [{ role: "user", parts: [{ text: userMessage(answers, previous) }] }],
-    generationConfig: { maxOutputTokens: MAX_TOKENS, thinkingConfig: { thinkingLevel: "MEDIUM" } },
+    generationConfig: { maxOutputTokens: MAX_TOKENS, thinkingConfig: { thinkingLevel: "LOW" } },   // kept low: the participant is waiting
   });
   const fail = (reason) => { console.error("[story]", reason); return { error: reason }; };
   try {
