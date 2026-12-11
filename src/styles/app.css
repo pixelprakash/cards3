@@ -355,6 +355,13 @@ button, label, a, input, summary { touch-action: manipulation; -webkit-tap-highl
 .step-btns { display: flex; }
 .step-btns button { width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; color: var(--sub); }
 .step-btns button[disabled] { opacity: 0.3; cursor: default; }
+/* on a phone the box has the whole width: beside the label and the arrows only a few letters showed */
+@media (max-width: 560px) {
+  .steps li { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 4px; }
+  .steps li > .field { grid-column: 1 / -1; grid-row: 2; }
+  .steps li > .step-btns { grid-column: 3; grid-row: 1; }
+  .steps li > .step-spark { grid-column: 1 / -1; grid-row: 3; }
+}
 
 /* S17 */
 .halfway .q { margin-top: 18px; }

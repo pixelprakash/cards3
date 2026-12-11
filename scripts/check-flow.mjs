@@ -309,14 +309,22 @@ t("metrics agree with an independent count", () => {
 t("story: the prompt is the research team's, word for word, with only its three blanks filled", () => {
   assert.equal(createHash("sha256").update(PROMPT_TEMPLATE).digest("hex").slice(0, 16), "95ac4a8b2ed3047e");
   const filled = systemPrompt();
-  assert.equal(filled, PROMPT_TEMPLATE.split("PARTICIPANT_ANSWERS:\n{")[0].replace("{150 or 300}", "300").replace("{Hopeful / Thoughtful / More dramatic}", "Hopeful, thoughtful, slightly dramatic").trim());
+  const team = PROMPT_TEMPLATE.split("PARTICIPANT_ANSWERS:\n{")[0].replace("{150 or 300}", "300").replace("{Hopeful / Thoughtful / More dramatic}", "Hopeful, thoughtful, slightly dramatic").trim();
+  assert.ok(filled.startsWith(`${team}\n\nHOW TO CARRY THIS OUT`), "the team's words come first, unchanged; the app's notes follow");
 });
 t("story: the input is the participant's answers with their screen numbers, never the twelve statements, and says whether words may be quoted", () => {
   const s = filled(); s.a.S31 = { v: { LECT: "K", EXAM: "D", SEM: "C" }, how: { SEM: "shorter blocks" } }; s.a.S36 = { IDEA_01: 4 }; s.a.S39 = { pos: "my reflection afterwards" };
   const input = storyInput(s), text = JSON.stringify(input);
   assert.equal(input.learning_community_name, s.name.final || s.name.first); assert.equal(input.include_open_reflection, false); assert.equal(storyInput(s, { includeReflection: true }).include_open_reflection, true);
+  const w = filled(); w.a.S04 = { text: "WRITTEN-wish" }; w.a.S07 = { yn: "Y", text: "WRITTEN-matters" }; w.a.S14 = { ideas: ["WRITTEN-idea"], steps: ["WRITTEN-step"], who: ["Fellow learners"], outcome: "WRITTEN-outcome" };
+  w.a.S29 = { text: "WRITTEN-else" }; w.a.S31 = { v: { SEM: "C" }, how: { SEM: "WRITTEN-how" } }; w.a.S32 = { text: "WRITTEN-first" }; w.a.S35 = { tp: ["WRITTEN-turn"] };
+  const kept = storyInput(w), told = JSON.stringify(storyInput(w, { includeReflection: true }));
+  assert.ok(!JSON.stringify(kept).includes("WRITTEN"), "without the tick, nothing written is sent");
+  for (const k of ["wish", "matters", "idea", "step", "outcome", "else", "how", "first", "turn"]) assert.ok(told.includes(`WRITTEN-${k}`), k);
+  assert.ok(!("opening_wish" in kept) && !("anything_else" in kept), "an answer that was only writing is left out");
+  assert.deepEqual([kept.governance_by_matter.varies, kept.learning_moment.participants], [true, ["Fellow learners"]]);
   assert.equal(input.governance.screen, "S06"); assert.ok(input.governance.who_decides);
-  assert.deepEqual(input.familiar_practices.practices.map((x) => [x.practice, x.decision, x.how]), [["Lectures", "keep", undefined], ["Exams and grades", "drop", undefined], ["Semesters and timetables", "change", "shorter blocks"]]);
+  assert.deepEqual(storyInput(s, { includeReflection: true }).familiar_practices.practices.map((x) => [x.practice, x.decision, x.how]), [["Lectures", "keep", undefined], ["Exams and grades", "drop", undefined], ["Semesters and timetables", "change", "shorter blocks"]]);
   assert.ok(!text.includes("IDEA_") && !/S3[6-9]/.test(text) && !text.includes("my reflection afterwards") && !text.includes("{name}"));
   assert.ok(gather(s).every((x) => x.screen && x.label && x.shown && x.shown.length <= 150), "the summary on screen is short");
 });

@@ -154,14 +154,14 @@ Built to the research team's brief "Review_Design_Fiction" (30 November 2026), t
 3. **The story:** marked "A story, not a prediction", with **Edit story** · **Try another version** · **Use this on my postcard** (its title becomes the headline, which can be changed), the question "Does this story reflect your choices?" (**Yes** · **Edit** · **Remove details**, which rewrites it without added details), the AI's own lists of choices shown and of details added or missing, **Remove the story**, and the summary below.
 4. **If the AI cannot be reached**, no story is made up: the page says the preview is not available and keeps the summary.
 
-- **The prompt** is copied word for word into `api/_story_prompt.js` (a check compares its fingerprint). Only its three blanks are filled: 300 words, the tone "Hopeful, thoughtful, slightly dramatic", and the answers as structured data with screen numbers. Answers are sent as data, never as instructions, without the session id. The model is told the place's name.
+- **The prompt** is copied word for word into `api/_story_prompt.js` (a check compares its fingerprint). Only its three blanks are filled: 300 words, the tone "Hopeful, thoughtful, slightly dramatic", and the answers as structured data with screen numbers. After the team's words come a few notes from the app (length, show the choices through what people do, no personal names, do not open on the weather), because test stories needed them. Answers are sent as data, never as instructions, without the session id. The model is told the place's name.
 - **Nothing is written until the participant asks** (before, it was written during the statements). Their answers are never changed by it.
 - **Data:** `AI_status` (`done`, `failed`, `pending`, `cancelled`), `AI_title`, `AI_text`, `AI_edit_text`, `AI_choices_shown`, `AI_needs_review`, `story_choice` (`story`, `removed`, `summary only`), `story_include_reflection`, `story_versions`, `story_reflects_choices`, `story_details_removed`, `headline_source`; `AI_prompt_version` is `F1`.
 
 **For Sal to confirm:**
 - "University of Elsewhere" in the brief is read as the participant's own name for their place, so the heading is "[Name], imagined in a day".
 - Length: 300 words (the prompt allows 150 or 300). No tone or length choice is shown to participants.
-- Not quoting private words unless "Include my reflection" is ticked is an **instruction to the AI**; the app does not check the story for quotes. The answers, including typed words, are sent to the AI either way.
+- Unless "Include my reflection" is ticked, **what the participant wrote is not sent to the AI at all** (sentences from S04, S07, S14, S29, S31, S32, S33 and S35). Names of options they added themselves, and the place's name, are still sent.
 - A story the participant removes is not shown or used, but **is still kept in the research data**, marked `removed`. Say if it should be erased.
 - "Remove details" is a rewrite by the AI, so check some results.
 - If the postcard headline is skipped, it is now the kept story's title, or else "[Name] is alive" (before: the first sentence of the description).

@@ -25,8 +25,17 @@ const [INSTRUCTIONS, ANSWERS_HEADING] = (() => {
   if (at < 0) throw new Error("the story prompt has no place for the answers");
   return [PROMPT_TEMPLATE.slice(0, at).replace("{150 or 300}", String(TARGET_WORDS)).replace("{Hopeful / Thoughtful / More dramatic}", TONE).trim(), "PARTICIPANT_ANSWERS:"];
 })();
-export const systemPrompt = () => INSTRUCTIONS;
-const REMOVE_DETAILS = "The participant read the story below and asked for added details to be removed. Rewrite it, keeping only what the answers support: take out every inferred detail, including those listed under NEEDS REVIEW, and leave what is missing open. Use the same four output headings.";
+// Notes from the app, kept apart from the team's wording: they say how to carry it out, after test stories came out
+// short, alike, with invented names, and in the survey's own words.
+const NOTES = [
+  "HOW TO CARRY THIS OUT (this adds to the instructions above and changes none of them)",
+  "- Length: the STORY is 280 to 320 words, in three or four short paragraphs. Count before you answer. If it is under 280, stay longer with the moment, the conversation or the decision; do not add facts.",
+  "- Tell it as things happening: people act and speak. Show each choice through what someone does. Put the choices in everyday words of your own, not the wording of the answers, and never list them inside the STORY.",
+  '- Give nobody a personal name: the instructions above rule out named people. Write "a learner", "a neighbour", "the guide".',
+  "- Open on what a person is doing, not on the weather or the light.",
+].join("\n");
+export const systemPrompt = () => `${INSTRUCTIONS}\n\n${NOTES}`;
+const REMOVE_DETAILS = "The participant read the story below and asked for added details to be removed. Write it again, still as a story: one day, with people doing and saying things, in flowing paragraphs. Take out the added facts, including those listed under NEEDS REVIEW, and anything else the answers do not support, and leave what is missing open. It must not become a list or a summary of the answers; it may be shorter than the length asked for. Use the same four output headings.";
 
 export function userMessage(answers, previous) {
   const data = `${ANSWERS_HEADING}\n${JSON.stringify(answers, null, 1)}${previous ? `\n\nEARLIER_STORY:\n${previous}` : ""}`;

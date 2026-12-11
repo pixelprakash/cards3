@@ -70,11 +70,24 @@ export function gather(s) {
   return out;
 }
 
+// Fields that hold sentences the participant wrote, as against names of things they chose or added.
+const WRITTEN = new Set(["own_words", "details", "why_hard", "how", "turning_points", "idea", "steps", "outcome"]);
+function withoutWritten(v) {
+  if (Array.isArray(v)) return v.map(withoutWritten);
+  if (!v || typeof v !== "object") return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !WRITTEN.has(k)).map(([k, x]) => [k, withoutWritten(x)]));
+}
+const saysSomething = (data) => Object.entries(data).some(([k, x]) => k !== "screen" && k !== "note" && x !== undefined && !(Array.isArray(x) && !x.length));
+
 // The input the story prompt asks for: "structured answers, with screen IDs and selected options".
-// `include_open_reflection` tells the model whether it may quote what the participant typed.
+// Unless the participant ticks "Include my reflection", what they wrote is left out altogether, so the AI cannot quote or
+// retell it: asking it not to was not enough. `include_open_reflection` tells the model which it was.
 export function storyInput(s, { includeReflection = false } = {}) {
   const input = { learning_community_name: displayName(s) };
-  for (const item of gather(s)) input[item.key] = item.data;
+  for (const item of gather(s)) {
+    const data = includeReflection ? item.data : withoutWritten(item.data);
+    if (saysSomething(data)) input[item.key] = data;
+  }
   input.include_open_reflection = Boolean(includeReflection);
   return JSON.parse(JSON.stringify(input));   // drops what was left empty
 }

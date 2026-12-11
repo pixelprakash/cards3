@@ -38,7 +38,7 @@ export default function Summary() {
   // also when a new story could not be made after an earlier one was removed
   const failed = !waiting && !has && (ai?.status === "failed" || ai?.status === "pending" || Boolean(ai?.problem));
   const text = storyText(session), title = storyTitle(session);
-  const changed = has && ai.factsHash && ai.factsHash !== answersMark(session);
+  const changed = has && ai.factsHash && ai.factsHash !== answersMark(session, ai.includeReflection);
 
   const patch = (more) => update((p) => ({ ...p, ai: { ...(p.ai || {}), ...more } }));
   const create = (mode = "new") => { setEditText(false); setReplace(false); track("S38", { changes: 1 }); write(mode, mine); };
@@ -173,7 +173,7 @@ export default function Summary() {
           <p className="lead">{STORY.intro}</p>
           <label className="check small">
             <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span className="box" aria-hidden="true">{mine && <Tick size={14} strokeWidth={3} />}</span>
-            <span>Include my reflection in the story<span className="muted small"> It may quote words you typed.</span></span>
+            <span>Include my reflection in the story<span className="muted small"> It may quote words you typed. Without this, your written answers are not sent to the AI.</span></span>
           </label>
           <div className="story-actions">
             <button type="button" className="btn ghost small" onClick={toList}>Edit my choices</button>

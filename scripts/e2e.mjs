@@ -481,7 +481,7 @@ try {
       assert.deepEqual(shown.buttons, ["Edit story", "Try another version", "Use this on my postcard"]);
       assert.deepEqual(shown.lists, ["Please check: added or missing", "Choices shown in this story"]); assert.ok(shown.go.includes("This is River School"));
       let sent = ai.asked.at(-1).contents[0].parts[0].text;
-      assert.ok(sent.includes('"include_open_reflection": false') && sent.includes('"screen": "S08"') && sent.includes("a school that follows the monsoon"));
+      assert.ok(sent.includes('"include_open_reflection": false') && sent.includes('"screen": "S08"') && !sent.includes("a school that follows the monsoon"), "what they wrote is not sent unless they tick the box");
       assert.ok(!sent.includes((await session()).id), "no id goes to the AI");
       if (design === "A") continue;   // the same page in the other design: what follows is behaviour, tried once
 
@@ -507,7 +507,7 @@ try {
       // an Edit link goes to that screen and straight back
       await tap(`QA('.review-list button').find((b) => b.getAttribute('aria-label') === 'Edit: Who can join')`, "Edit: Who can join"); await sleep(900);
       assert.deepEqual(await on(`return [at(), Q('.btn.go').textContent.includes('Back to my summary')]`), ["S08", true]);
-      await tap(`QA('.cards .card')[1]`, "another answer"); await sleep(600); await tap(`Q('.btn.go')`, "Back to my summary"); await sleep(900);
+      await tap(`QA('.cards .card').find((c) => c.getAttribute('aria-checked') !== 'true')`, "another answer"); await sleep(600); await tap(`Q('.btn.go')`, "Back to my summary"); await sleep(900);
       assert.equal(await on(`return at()`), "S38"); assert.notEqual(await answersOf(), before);
       assert.ok(await on(`return Q('.fiction').textContent.includes('You changed answers after this story was written')`));
       await saved("the jump", (x) => x.para.jumps?.at(-1)?.from === "S38" && x.para.jumps.at(-1).to === "S08");
@@ -517,7 +517,7 @@ try {
       await saved("the removal", (x) => x.ai.use === "removed" && x.a.S40.headline === "");
       assert.equal(await on(`return !!Q('.fiction')`), false);
       await tap(`Q('.story-offer .check input')`, "Include my reflection"); await sleep(300); await tap(`Q('.btn.go')`, "Create my story again");
-      await until("a new story", () => on(`return !!Q('.fiction h2')`), 30_000); assert.ok(ai.asked.at(-1).contents[0].parts[0].text.includes('"include_open_reflection": true'));
+      await until("a new story", () => on(`return !!Q('.fiction h2')`), 30_000); const told = ai.asked.at(-1).contents[0].parts[0].text; assert.ok(told.includes('"include_open_reflection": true') && told.includes("a school that follows the monsoon"));
       await sleep(500); await tap(`QA('.fiction button').find((b) => b.textContent.startsWith('Remove the story'))`, "Remove the story"); await sleep(500);
       await tap(`QA('.story-offer button').find((b) => b.textContent.trim() === 'Keep the summary only')`, "Keep the summary only"); await sleep(900);
       assert.equal(await on(`return at()`), "S39");
