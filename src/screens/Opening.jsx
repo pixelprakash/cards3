@@ -3,7 +3,7 @@ import { useSession } from "../state/SessionContext.jsx";
 import { OPENING } from "../content/screens.js";
 import { fill } from "../state/model.js";
 import { qClass } from "../components/ui.jsx";
-import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+import { addSeen, SparkCard, SparkButton, useSpark } from "./Spark.jsx";
 
 // S04: opening question. Free text, at least 3 words. A starter chip puts its words at the start of the box.
 export default function Opening() {
@@ -21,7 +21,7 @@ export default function Opening() {
       <SparkCard spark={spark} />
       <div className="area">
         <OpeningBox value={a.text} onChange={set} />
-        <SparkPill onClick={spark.show} />
+        <SparkButton onClick={spark.show} />
       </div>
       <div className="chips tight">{OPENING.chips.map((c) => <button key={c} type="button" className="chip" onClick={() => chip(c)}>{c}</button>)}</div>
     </Frame>

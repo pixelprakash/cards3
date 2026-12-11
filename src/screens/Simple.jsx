@@ -4,7 +4,7 @@ import { FIRST_PRACTICE, MORE, REFLECTION, YESNO } from "../content/screens.js";
 import { fill } from "../state/model.js";
 import { topicOf } from "../flow/flow.js";
 import { Heading } from "../components/ui.jsx";
-import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+import { addSeen, SparkCard, SparkButton, useSpark } from "./Spark.jsx";
 
 // A free-text question. The example is grey placeholder text that goes away when the person types.
 function Text({ id, band, q, hint, placeholder, rows = 4 }) {
@@ -19,7 +19,7 @@ function Text({ id, band, q, hint, placeholder, rows = 4 }) {
       <div className="area has-spark">
         <textarea className="field" rows={rows} value={text} placeholder={placeholder} aria-labelledby="q"
           onChange={(e) => { track(id, { changes: 1 }); setA(id, (c) => ({ ...(c || {}), text: e.target.value })); }} />
-        <SparkPill onClick={spark.show} />
+        <SparkButton onClick={spark.show} />
       </div>
     </Frame>
   );

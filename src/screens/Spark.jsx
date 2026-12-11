@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { promptsOf } from "../content/sparks.js";
 import { useSession } from "../state/SessionContext.jsx";
 import { displayName, shuffled } from "../state/model.js";
-import { Cross, Turn } from "../components/ui.jsx";
+import { Cross, SparkMark } from "../components/ui.jsx";
 
-// The sparks of one place (the documents in src/Prompts). A tap on "Need a spark?" opens one card above the box, one
+// The sparks of one place (the documents in src/Prompts). A tap on the spark mark opens one card above the box, one
 // prompt for each tap, in a random order (so the first in the list do not steer most answers). The number of each one
 // seen is recorded. The order is fixed for each participant, so going back does not start it again: the next tap brings
 // one not yet seen. `seen` holds the numbers in the order shown; `onSeen(id)` records one more.
@@ -35,7 +35,7 @@ export function SparkCard({ spark }) {
         <div className="spark-card">
           <p className="spark-text">{spark.text}</p>
           <div className="spark-actions">
-            <button type="button" className="linklike" onClick={spark.show}><Turn size={14} /> Another spark</button>
+            <SparkButton again onClick={spark.show} />
             <button type="button" className="icon-plain" onClick={spark.close} aria-label="Close the spark"><Cross size={16} /></button>
           </div>
         </div>
@@ -44,6 +44,17 @@ export function SparkCard({ spark }) {
   );
 }
 
-export const SparkPill = ({ onClick }) => (
-  <button type="button" className="spark-pill" onClick={onClick}>Need a spark?</button>
-);
+// The spark is only its mark. Its words show as a small hint beside it: for a few seconds when it first appears (a phone
+// has no pointer to hover with), and whenever it is pointed at or reached with the keyboard. Escape puts the hint away.
+export function SparkButton({ onClick, again }) {
+  const [hint, setHint] = useState("intro");   // intro | auto (on hover or focus) | off (dismissed)
+  useEffect(() => { const t = setTimeout(() => setHint((h) => (h === "intro" ? "auto" : h)), 4500); return () => clearTimeout(t); }, []);
+  const rest = () => setHint((h) => (h === "off" ? "auto" : h));
+  // listened for on the page, so it also works when the hint is open only because a mouse is over the mark
+  useEffect(() => { const esc = (e) => { if (e.key === "Escape") setHint("off"); }; addEventListener("keydown", esc); return () => removeEventListener("keydown", esc); }, []);
+  return (
+    <button type="button" className={`spark-btn${again ? " again" : ""}`} data-hint={hint} onClick={() => { setHint("auto"); onClick(); }} onPointerLeave={rest} onBlur={rest}>
+      <SparkMark /><span className="spark-hint">{again ? "Another spark" : "Need a spark?"}</span>
+    </button>
+  );
+}

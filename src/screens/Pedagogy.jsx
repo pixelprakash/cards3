@@ -5,7 +5,7 @@ import { PEDAGOGY } from "../content/screens.js";
 import { fill } from "../state/model.js";
 import { Chip, Cross, Heading, Stone, StoneAdd, useReducedMotion } from "../components/ui.jsx";
 import { chosenGroups } from "./Choice.jsx";
-import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+import { addSeen, SparkCard, SparkButton, useSpark } from "./Spark.jsx";
 
 const P = PEDAGOGY;
 const blank = () => ({ ideas: [""], steps: ["", ""], who: null, whoPrefill: [], outcome: "", chips: [], sparks: 0, open: 1 });
@@ -74,7 +74,7 @@ export default function Pedagogy() {
                       <div className={`area row${i === 0 ? " has-spark" : ""}`} key={i}>
                         <textarea className="field" rows={i === 0 ? 3 : 2} value={t} aria-label={`Idea ${i + 1}`}
                           onChange={(e) => set({ ideas: a.ideas.map((x, j) => (j === i ? e.target.value : x)) })} />
-                        {i === 0 && <SparkPill onClick={spark1.show} />}
+                        {i === 0 && <SparkButton onClick={spark1.show} />}
                         {a.ideas.length > 1 && <button type="button" className="row-x" aria-label={`Remove idea ${i + 1}`} onClick={() => set({ ideas: a.ideas.filter((_, j) => j !== i) })}><Cross size={14} /></button>}
                       </div>
                     ))}
@@ -82,7 +82,7 @@ export default function Pedagogy() {
                   </>)}
                   {n === 2 && (<>
                     <SparkCard spark={spark2} />
-                    <Steps steps={a.steps} onChange={(steps) => set({ steps })} firstExtra={<SparkPill onClick={spark2.show} />} />
+                    <Steps steps={a.steps} onChange={(steps) => set({ steps })} firstExtra={<SparkButton onClick={spark2.show} />} />
                     {a.steps.length < 5 && <button type="button" className="stone chip-wide" onClick={() => set({ steps: [...a.steps, ""] })}><Stone /><span>Add a step</span></button>}
                   </>)}
                   {n === 3 && (<>
@@ -98,7 +98,7 @@ export default function Pedagogy() {
                     <SparkCard spark={spark4} />
                     <div className="area has-spark">
                       <textarea className="field" rows={4} value={a.outcome} aria-label={part.title} onChange={(e) => set({ outcome: e.target.value })} />
-                      <SparkPill onClick={spark4.show} />
+                      <SparkButton onClick={spark4.show} />
                     </div>
                     <div className="chips tight">
                       {P.outcomeChips.map((c) => (

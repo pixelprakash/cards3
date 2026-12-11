@@ -5,7 +5,7 @@ import { POSTCARD } from "../content/screens.js";
 import { fill, displayName } from "../state/model.js";
 import { FrontCanvas, usePostcard } from "../postcard/PostcardView.jsx";
 import { keptStory, storyTitle } from "../summary/text.js";
-import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+import { addSeen, SparkCard, SparkButton, useSpark } from "./Spark.jsx";
 
 // Used if the participant skips the headline (spec 12.2): the title of the story they kept, or else the name of their
 // place. A story's first sentence makes a poor headline, and a story they removed is not used.
@@ -39,7 +39,7 @@ export default function PostcardScreen() {
       <div className="area has-spark">
         <textarea id="hl" className="field" rows={3} maxLength={POSTCARD.max} value={a.headline} placeholder={POSTCARD.example}
           onChange={(e) => { track("S40", { changes: 1 }); setA("S40", { ...a, headline: e.target.value.replace(/\n/g, " ") }); }} />
-        <SparkPill onClick={spark.show} />
+        <SparkButton onClick={spark.show} />
       </div>
       <p className="muted small"><span>{a.headline.length} / {POSTCARD.max}</span> · {POSTCARD.skip}</p>
       <div className="pc-pair">

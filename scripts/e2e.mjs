@@ -209,14 +209,14 @@ try {
       await seed({ furthest: "S40", a: { S17: { path: "DETAIL" } } }); await open(`/#/s/${screen}`);
       if (part && part !== "p1") { await on(`QA('.pnl-h button')[${part === "p2" ? 1 : 3}].click()`); await sleep(500); }
       const shown = [];
-      for (let i = 0; i < 4; i++) { await on(`(i => i === 0 ? Q('.spark-pill').click() : press('Another spark'))(${i})`); await sleep(250); shown.push(await on(`return Q('.spark-text').textContent`)); }
+      for (let i = 0; i < 4; i++) { await on(`(i => i === 0 ? Q('.spark-btn').click() : press('Another spark'))(${i})`); await sleep(250); shown.push(await on(`return Q('.spark-text').textContent`)); }
       assert.equal(new Set(shown).size, 4, `${set}: four taps, four different prompts`);
       assert.ok(shown.every((t) => !t.includes("<Name>")), `${set}: the name is filled in`);
       await sleep(600);
       const a = (await session()).a[screen]; const ids = part ? a.seen[part] : a.seen;
       const texts = await on(`const m = await import('/src/content/sparks.js'); return ${JSON.stringify(ids)}.map((n) => m.promptsOf('${set}').find((p) => p.id === n).text.replaceAll('<Name>', 'River School'))`);
       assert.deepEqual(texts, shown, `${set}: the saved IDs are the prompts shown, in order`);
-      assert.ok(await on(`return Q('.spark-pill') && Q('.spark-card').getBoundingClientRect().height > 0`), set);
+      assert.ok(await on(`return Q('.spark-btn') && Q('.spark-card').getBoundingClientRect().height > 0`), set);
       const over = await on(`return document.documentElement.scrollWidth - document.documentElement.clientWidth`); assert.ok(over <= 0, `${set}: fits the phone`);
     }
   });

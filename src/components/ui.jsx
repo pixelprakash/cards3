@@ -19,6 +19,13 @@ export const Tick = (p) => <svg {...sv(p)}><path d="M4.4 13.1c1.8 1.3 3.2 3 4.4 
 export const Cross = (p) => <svg {...sv(p)}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const Pencil = (p) => <svg {...sv(p)}><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 7l3 3" /></svg>;
 export const Turn = (p) => <svg {...sv(p)}><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" /></svg>;
+// the spark: a short diamond with gently drawn-in sides, and a tiny one beside it
+export const SparkMark = ({ size = 30 }) => (
+  <svg className="spark-mark" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M10 5Q11.8 11.2 17.2 13.5Q11.8 15.8 10 22Q8.2 15.8 2.8 13.5Q8.2 11.2 10 5Z" />
+    <path className="small-one" d="M19 2L21.4 5.3L19 8.6L16.6 5.3Z" />
+  </svg>
+);
 // The river stone: an ellipse with a plus sign. Colour = main colour of the topic (set by the parent through `color`).
 export const Stone = ({ size = 26, ...p }) => (
   <svg width={size} height={size * 0.78} viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" focusable="false" {...p}>

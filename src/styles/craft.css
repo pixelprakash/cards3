@@ -96,7 +96,6 @@ input.field.serif:focus-visible { outline-offset: 4px; }
 input.field.serif { font-family: Kalam, "Fraunces Variable", cursive; font-weight: 400; font-size: clamp(1.875rem, 1.2rem + 2.4vw, 3rem); line-height: 1.5; margin-top: 22px; }
 
 /* the spark: a note in the margin */
-.spark-pill { background: #FFF1C2; border: 1px solid #8F6A00; border-radius: 3px; box-shadow: 0 2px 0 rgba(143, 106, 0, 0.45); rotate: -1deg; }
 .spark-card { background: #FFF6D8; border: 0; border-left: 4px solid #8F6A00; border-radius: 0 var(--r-s) var(--r-s) 0; box-shadow: none; }
 
 /* the four parts of a learning moment, and other grouped things: ruled, not boxed */

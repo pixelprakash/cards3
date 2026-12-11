@@ -4,7 +4,7 @@ import { BEGINS } from "../content/screens.js";
 import { fill } from "../state/model.js";
 import { Cross, Heading, Stone } from "../components/ui.jsx";
 import { ChipRow } from "./Assessment.jsx";
-import { addSeen, SparkCard, SparkPill, useSpark } from "./Spark.jsx";
+import { addSeen, SparkCard, SparkButton, useSpark } from "./Spark.jsx";
 
 // S35: how it begins and grows. Who starts (required, up to 2), why (first tap = MAIN, then up to 2 ALSO), turning points (up to 3).
 export default function Begins() {
@@ -33,7 +33,7 @@ export default function Begins() {
             {i === 0 && <SparkCard spark={spark} />}
             <div className={`area row${i === 0 ? " has-spark" : ""}`}>
               <textarea id={`tp${i}`} className="field" rows={2} value={t} placeholder={i === 0 ? T.example : ""} onChange={(e) => set({ tp: a.tp.map((x, j) => (j === i ? e.target.value : x)) })} />
-              {i === 0 && <SparkPill onClick={spark.show} />}
+              {i === 0 && <SparkButton onClick={spark.show} />}
               {a.tp.length > 1 && <button type="button" className="row-x" aria-label={`Remove turning point ${i + 1}`} onClick={() => set({ tp: a.tp.filter((_, j) => j !== i) })}><Cross size={14} /></button>}
             </div>
           </div>
