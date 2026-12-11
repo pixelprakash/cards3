@@ -24,7 +24,7 @@ export default function System({ actions }) {
           <ul className="checks">{report.checks.map((c) => (
             <li key={c.what} className={c.ok ? "good" : "bad"}><span className="sign" aria-hidden="true">{c.ok ? "✓" : "!"}</span><div><p><b>{c.what}</b><span className="sr-only">: {c.ok ? "yes" : "no"}</span></p>{!c.ok && c.help && <p className="muted">{c.help}</p>}</div></li>
           ))}</ul>
-          <p className="muted">Server region: {report.serverRegion}. The test story uses made-up answers and costs a little API credit. This check cannot see your database plan or backups: look at those with the database provider.</p>
+          <p className="muted">Server region: {report.serverRegion}. The test story uses made-up answers and costs a little API credit. The Gemini key must belong to a project with billing turned on: on the free tier Google may use, and people may read, what participants send. This check cannot tell which tier a key is on. This check cannot see your database plan or backups: look at those with the database provider.</p>
         </>
       )}
     </>

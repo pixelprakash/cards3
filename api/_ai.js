@@ -1,20 +1,22 @@
-// Writing one design-fiction story with the Claude API, with the research team's prompt (_story_prompt.js). Used by
-// api/summary.js for participants and by api/health.js to check the setup, so the check runs exactly what participants
-// will run. Files starting with _ are not public routes.
-import Anthropic from "@anthropic-ai/sdk";
+// Writing one design-fiction story with the Gemini API (Google), with the research team's prompt (_story_prompt.js).
+// Used by api/summary.js for participants and by api/health.js to check the setup, so the check runs exactly what
+// participants will run. Files starting with _ are not public routes.
+// The key must belong to a project with billing turned on: on the free tier Google may use, and people may read, what is
+// sent, and its terms rule out personal information. The code cannot tell which tier a key is on.
 import { PROMPT_TEMPLATE } from "./_story_prompt.js";
 
 export const PROMPT_VERSION = "F1";   // design fiction, first version
 // The two choices the prompt leaves open: its length, and the tone the research team asked for by default.
 export const TARGET_WORDS = 300;
 export const TONE = "Hopeful, thoughtful, slightly dramatic";
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
-// These models think before they write, and the thinking counts towards max_tokens: the limit leaves room for both, and
-// the visible length is set by the prompt. They can also hand a declined request to another Claude model; the model that
-// really wrote each story is stored with it.
-const RECENT = /^claude-(sonnet-5-5|opus-5-5|opus-5|fable-5-2|fable-5-1)$/;
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// only the tests point this elsewhere, and it can only point at this machine
+const BASE = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.GEMINI_BASE_URL || "") ? process.env.GEMINI_BASE_URL : "https://generativelanguage.googleapis.com";
+// The model thinks before it writes, and the thinking counts towards this limit: it leaves room for both, and the visible
+// length is set by the prompt.
 const MAX_TOKENS = 16_000;
 const GIVE_UP_MS = 50_000;   // under the function's own limit (vercel.json), so the participant always gets an answer
+const TRY_MS = 40_000;
 
 // The prompt as written, with its blanks filled. The participant's answers go in the message, after a line that says
 // they are data: nothing a participant types is ever part of the instructions.
@@ -48,25 +50,41 @@ export function parseStory(raw) {
   return { title, story, choices: bullets(part("CHOICES SHOWN")), review: bullets(part("NEEDS REVIEW")) };
 }
 
+// why the service refused, in words for the setup check. Its own message is not passed on: it could repeat what was sent.
+async function refusal(res) {
+  const error = (await res.json().catch(() => null))?.error || {};
+  if (res.status === 401 || res.status === 403 || error.details?.some?.((d) => d.reason === "API_KEY_INVALID")) return "the AI key was refused: check GEMINI_API_KEY";
+  if (res.status === 402) return "the AI account has no credit left (402): check billing";
+  if (res.status === 404) return `the AI model "${MODEL}" was not found (404): check GEMINI_MODEL`;
+  if (res.status === 429) return "the AI service is over its limit (429): check billing and limits for the key's project";
+  return `the AI service answered with an error (${res.status})`;
+}
+
 // -> { title, story, choices, review, model, promptVersion }, or { error: "short reason" }.
 // It never throws, and never logs what was sent.
 export async function writeStory(answers, key, { previous = "" } = {}) {
-  const request = { model: MODEL, max_tokens: MAX_TOKENS, system: systemPrompt(), messages: [{ role: "user", content: userMessage(answers, previous) }] };
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemPrompt() }] },
+    contents: [{ role: "user", parts: [{ text: userMessage(answers, previous) }] }],
+    generationConfig: { maxOutputTokens: MAX_TOKENS, thinkingConfig: { thinkingLevel: "MEDIUM" } },
+  });
+  const fail = (reason) => { console.error("[story]", reason); return { error: reason }; };
   try {
-    const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 40_000 });
-    const options = { signal: AbortSignal.timeout(GIVE_UP_MS) };
-    const out = RECENT.test(MODEL)
-      ? await client.beta.messages.create({ ...request, output_config: { effort: "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }, options)
-      : await client.messages.create(request, options);
+    const until = AbortSignal.timeout(GIVE_UP_MS);
+    // the key goes in a header, never in the address, so it does not appear in logs
+    const send = () => fetch(`${BASE}/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, { method: "POST", body,
+      headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.any([until, AbortSignal.timeout(TRY_MS)]) });
+    let res = await send();
+    if ([500, 502, 503].includes(res.status)) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }   // busy: once more
+    if (!res.ok) return fail(await refusal(res));
+    const out = await res.json();
+    const first = out.candidates?.[0];
     // only a finished piece of writing is shown: a cut-off one or a refusal leaves the participant with their summary
-    if (out.stop_reason !== "end_turn") { console.error("[story] not finished:", out.stop_reason, out.stop_details?.category || ""); return { error: `not finished (${out.stop_reason})` }; }
-    const parsed = parseStory(out.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
-    if (!parsed) { console.error("[story] the reply did not have a title and a story"); return { error: "the reply was not in the expected form" }; }
-    return { ...parsed, model: out.model || MODEL, promptVersion: PROMPT_VERSION };
+    if (first?.finishReason !== "STOP") return fail(`not finished (${first?.finishReason || out.promptFeedback?.blockReason || "no reply"})`);
+    const parsed = parseStory((first.content?.parts || []).filter((x) => !x.thought && typeof x.text === "string").map((x) => x.text).join(""));
+    if (!parsed) return fail("the reply was not in the expected form");
+    return { ...parsed, model: out.modelVersion || MODEL, promptVersion: PROMPT_VERSION };
   } catch (e) {
-    const reason = e instanceof Anthropic.AuthenticationError ? "the AI key was refused: check ANTHROPIC_API_KEY"
-      : e instanceof Anthropic.APIError ? `the AI service answered with an error (${e.status ?? e.name})` : `the request failed (${e?.name || "unknown"})`;
-    console.error("[story]", reason);
-    return { error: reason };
+    return fail(`the request failed (${e?.name || "unknown"})`);
   }
 }

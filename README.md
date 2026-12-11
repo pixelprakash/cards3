@@ -67,9 +67,9 @@ npm run build      # builds, then writes the landing page into index.html for se
 | `RESEARCHER_PASSWORD` | Researcher sign-in (at least 8 characters). Without it, nobody can sign in. |
 | `RESEARCHER_USER` | Optional. Defaults to `Salil`. |
 | `SESSION_SECRET` | Recommended. A long random string that signs the sign-in cookie. |
-| `ANTHROPIC_API_KEY` | The design-fiction story on S38. Without it no story can be written: participants are told the preview is unavailable and keep their summary. Set a monthly spend limit for the key in the Anthropic Console as well. |
-| `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
-| `AI_DAILY_LIMIT` | Optional. The most AI stories in a day (default 600), a cap on cost. Also limited to 8 an hour per participant and 60 in 10 minutes per network address. |
+| `GEMINI_API_KEY` | The design-fiction story on S38 (Google's Gemini API). Without it no story can be written: participants are told the preview is unavailable and keep their summary. **Use a key from a project with billing turned on.** On the free tier Google may use what is sent to improve its products, people may read it, and its terms rule out personal information and users in the EEA, Switzerland and the UK. |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`. |
+| `AI_DAILY_LIMIT` | Optional. The most AI stories in a day (default 600), a cap on cost. Also limited to 8 an hour per participant and 300 in 10 minutes per network address. |
 | `SITE_URL` | The public address (for example `https://futuresoflearning.com`). Used for the canonical link, sitemap, structured data and the link-preview picture. If it is not set, Vercel's production address is used. |
 
 Tables are created the first time they are needed.
@@ -182,7 +182,7 @@ Sparks are on S04, S14 parts 1, 2 and 4, S29, S32, S35 (first turning point) and
 - **Emails** are stored with a random id and nothing else, and are exported alphabetically. Honest limit: someone with direct access to the database or to the host's request logs could still try to match them by timing, and the session records that an email was left (`email_left`, from the spec). If the promise needs to be stronger, collect emails in a separate form outside this app. If an earlier deployment created `ib_emails` (it had times), export anything needed and delete that table.
 - **Network addresses** are counted as keyed fingerprints and never stored. The host (Vercel) keeps its own request logs.
 - **Limits per 10 minutes:** 600 saves a session, 500 new sessions and 60,000 saves an address (a conference room shares one), 200 emails an address, 300 summaries an address. AI stories also: 8 an hour a session, `AI_DAILY_LIMIT` a day.
-- **AI story:** Anthropic's library, model `ANTHROPIC_MODEL`. Current models think before writing, so the token limit is 16,000 (effort "medium"). A reply is shown only if it finished and has a title and a story in the asked-for form. If the model declines, the API may hand the request to another Claude model; the model that wrote each story is stored (`AI_model`). **Not yet run against the real API:** after adding the key, use Setup check > "Also test the AI story".
+- **AI story:** Google's Gemini API, called directly with the key in a header; model `GEMINI_MODEL`. The model thinks before writing, so the token limit is 16,000 (thinking level "medium"). A reply is shown only if it finished and has a title and a story in the asked-for form. A busy service is tried once more. The model that wrote each story is stored (`AI_model`). **Not yet run against the real API:** after adding the key, use Setup check > "Also test the AI story".
 
 ## Going live: the backend
 
@@ -190,7 +190,7 @@ The server runs in **Singapore** (`sin1` in `vercel.json`). Neon has no region i
 
 1. In Vercel, import the GitHub repository (skip if the project exists). Framework preset: Vite. Production branch: `main`.
 2. Create the database: Vercel project > Storage > Create Database > Neon, region **Singapore (ap-southeast-1)**. It adds `DATABASE_URL` to the project by itself.
-3. In the project's Settings > Environment Variables add `RESEARCHER_PASSWORD` (16 characters or more), `SESSION_SECRET` (32 or more, random), `ANTHROPIC_API_KEY`, and later `SITE_URL`. To make a random value without showing it on screen: `openssl rand -base64 36 | pbcopy` (it goes to the clipboard). Set a monthly spend limit for the key in the Anthropic Console. Never put any of these in the repository or in a chat.
+3. In the project's Settings > Environment Variables add `RESEARCHER_PASSWORD` (16 characters or more), `SESSION_SECRET` (32 or more, random), `GEMINI_API_KEY`, and later `SITE_URL`. To make a random value without showing it on screen: `openssl rand -base64 36 | pbcopy` (it goes to the clipboard). Make the Gemini key in Google AI Studio, turn on billing for its project, and set a budget alert. Never put any of these in the repository or in a chat.
 4. Redeploy, sign in at `/researcher`, then open `/api/health` and then `/api/health?ai=1`. Every line should say `ok`.
 5. Finish one journey on a phone; the ending should say the answers reached the research team. Ask for the story on S38. In the portal that response shows `AI_status` `done` and a model name. Mark it as a test, or delete it.
 6. Turn on the database's point-in-time restore or backups, and agree how long the data is kept.
@@ -229,7 +229,7 @@ Neon's Free plan (pages read 30 November 2026: [plans](https://neon.com/docs/int
 12. **S14:** the footer button reads "Next part" and opens parts 2 to 4 in turn; panels no longer close by themselves. This can change which parts people fill in.
 13. **Requirements** show quietly above Next before it is pressed. **Topics** says "Done", "Skipped" or "Not opened". **Option pictures** are larger (64px) with a little more contrast and colour, the same for every option.
 14. **Ending:** a line saying whether the answers arrived, and "Start a new one". **S38** is replaced: see "The story on S38".
-15. **About this study** names the AI tool (Claude, made by Anthropic). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".
+15. **About this study** names the AI tool (Gemini, made by Google; it was Claude until December 2026). Please confirm this wording with the ethics approval. The **landing footer** has "Researcher sign-in".
 16. **Email table:** spec S42 says "email, time". The time is not stored, so an address cannot easily be matched to a session (see The server).
 17. **Researcher portal:** neither the spec nor the web storyboard describes one (the mobile storyboard was not checked). Its review states, warnings and events are new, so please confirm how exclusions will be reported in the methods.
 18. **Opening picture:** the default is now V4, which shows a (paper) university, against the pack's instruction for the launch painting. See "The four opening pictures": confirm one and turn the switch off before data collection.

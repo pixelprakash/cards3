@@ -21,8 +21,8 @@ export default async function handler(req, res) {
   add("Database connected and writable", database, hasDb() ? "DATABASE_URL is set but the database did not accept a write. Check the connection string." : "Set DATABASE_URL in the host's settings.");
   add("Researcher password is long (16 characters or more)", String(process.env.RESEARCHER_PASSWORD || "").length >= 16, "Use a longer RESEARCHER_PASSWORD.");
   add("Sign-in cookie secret is set (32 characters or more)", String(process.env.SESSION_SECRET || "").length >= 32, "Set SESSION_SECRET to a long random string.");
-  const key = process.env.ANTHROPIC_API_KEY;
-  add("AI key is set", Boolean(key), "Set ANTHROPIC_API_KEY. Without it no story can be written: participants are told so and keep their summary.");
+  const key = process.env.GEMINI_API_KEY;
+  add("AI key is set", Boolean(key), "Set GEMINI_API_KEY. Without it no story can be written: participants are told so and keep their summary.");
   add("Public address is set", Boolean(process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL), "Set SITE_URL once the domain is connected.");
 
   const wantsAi = new URL(req.url || "/", "http://x").searchParams.get("ai") === "1";

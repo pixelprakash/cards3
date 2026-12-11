@@ -2,7 +2,7 @@
 // answers, only when they ask for it.
 //   POST /api/summary   { id, answers: {...}, previous? }  ->  { title, story, choices, review, model, promptVersion }
 // `previous` is an earlier story whose added details the participant asked to have removed.
-// Needs ANTHROPIC_API_KEY in the host's environment variables (never in the repo). Optional: ANTHROPIC_MODEL.
+// Needs GEMINI_API_KEY in the host's environment variables (never in the repo). Optional: GEMINI_MODEL.
 // Without a key the function answers 503 and the participant is told the preview is unavailable: no story is made up.
 import { writeStory } from "./_ai.js";
 import { count, ipOf, sameSite } from "./_limit.js";
@@ -30,7 +30,7 @@ function clean(v, depth = 0) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("allow", "POST"); return json(res, 405, { error: "Method not allowed." }); }
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) return json(res, 503, { error: "The AI summary is not connected." });
   if (!sameSite(req)) return json(res, 403, { error: "Not allowed from here." });
   let body; try { body = req.body; } catch { return json(res, 400, { error: "Not valid JSON." }); }

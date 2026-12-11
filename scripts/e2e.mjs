@@ -21,15 +21,15 @@ const ai = { down: false, slow: 0, asked: [], count: 0 };
 const fakeAi = createServer((req, res) => {
   let raw = ""; req.on("data", (d) => (raw += d)); req.on("end", () => {
     const body = JSON.parse(raw || "{}");
-    if (ai.down) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "switched off for the test" } })); return; }
+    if (ai.down) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ error: { code: 400, message: "switched off for the test", status: "INVALID_ARGUMENT" } })); return; }
     ai.asked.push(body); const n = ++ai.count;
     const text = `TITLE: A Morning at River School, draft ${n}\nSTORY: By late morning the learners had spread their map across the long table. A neighbour checked one name and asked what had not been measured yet.\n\nWhen they disagreed, everyone sat down together. No one called the map finished.\nCHOICES SHOWN:\n- open access\n- shared decisions\n- project-based learning\nNEEDS REVIEW:\n- The long table is an added scene detail.`;
-    setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-5", stop_reason: "end_turn", content: [{ type: "text", text }], usage: { input_tokens: 1, output_tokens: 1 } })); }, ai.slow);
+    setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ modelVersion: "gemini-3.8-flash", candidates: [{ index: 0, finishReason: "STOP", content: { role: "model", parts: [{ text }] } }] })); }, ai.slow);
   });
 });
 await new Promise((r) => fakeAi.listen(0, "127.0.0.1", r));
 const profile = mkdtempSync(join(tmpdir(), "e2e-chrome-"));
-const server = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], { env: { ...process.env, LOCAL_DB: "1", RESEARCHER_PASSWORD: password, ANTHROPIC_API_KEY: "test-only-not-a-key", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakeAi.address().port}`, ANTHROPIC_MODEL: "" }, stdio: "ignore", detached: true });
+const server = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], { env: { ...process.env, LOCAL_DB: "1", RESEARCHER_PASSWORD: password, GEMINI_API_KEY: "test-only-not-a-key", GEMINI_BASE_URL: `http://127.0.0.1:${fakeAi.address().port}`, GEMINI_MODEL: "" }, stdio: "ignore", detached: true });
 const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
 const stop = () => { try { process.kill(-server.pid); } catch { /* gone */ } chrome.kill(); fakeAi.close(); };
 
@@ -480,7 +480,7 @@ try {
       assert.deepEqual([shown.note, shown.check, shown.paragraphs, shown.summaryBelow, shown.sideways], ["A story, not a prediction.", "Does this story reflect your choices?", 2, true, 0]);
       assert.deepEqual(shown.buttons, ["Edit story", "Try another version", "Use this on my postcard"]);
       assert.deepEqual(shown.lists, ["Please check: added or missing", "Choices shown in this story"]); assert.ok(shown.go.includes("This is River School"));
-      let sent = ai.asked.at(-1).messages[0].content;
+      let sent = ai.asked.at(-1).contents[0].parts[0].text;
       assert.ok(sent.includes('"include_open_reflection": false') && sent.includes('"screen": "S08"') && sent.includes("a school that follows the monsoon"));
       assert.ok(!sent.includes((await session()).id), "no id goes to the AI");
       if (design === "A") continue;   // the same page in the other design: what follows is behaviour, tried once
@@ -493,7 +493,7 @@ try {
       await tap(`QA('.story-actions button')[1]`, "Replace my edits"); await until("version 2", () => session().then((x) => x.ai?.versions === 2), 30_000); await sleep(500);
       // remove added details: the earlier story goes back to be rewritten
       await tap(`QA('.story-check .chip')[2]`, "Remove details"); await until("version 3", () => session().then((x) => x.ai?.versions === 3), 30_000); await sleep(500);
-      sent = ai.asked.at(-1).messages[0].content; assert.ok(sent.includes("added details to be removed") && sent.includes("EARLIER_STORY") && sent.includes("The long table is an added scene detail."));
+      sent = ai.asked.at(-1).contents[0].parts[0].text; assert.ok(sent.includes("added details to be removed") && sent.includes("EARLIER_STORY") && sent.includes("The long table is an added scene detail."));
       assert.equal((await session()).ai.removedDetails, true);
       // its title on the postcard, and off again
       await tap(`QA('.story-actions button')[2]`, "Use this on my postcard");
@@ -517,7 +517,7 @@ try {
       await saved("the removal", (x) => x.ai.use === "removed" && x.a.S40.headline === "");
       assert.equal(await on(`return !!Q('.fiction')`), false);
       await tap(`Q('.story-offer .check input')`, "Include my reflection"); await sleep(300); await tap(`Q('.btn.go')`, "Create my story again");
-      await until("a new story", () => on(`return !!Q('.fiction h2')`), 30_000); assert.ok(ai.asked.at(-1).messages[0].content.includes('"include_open_reflection": true'));
+      await until("a new story", () => on(`return !!Q('.fiction h2')`), 30_000); assert.ok(ai.asked.at(-1).contents[0].parts[0].text.includes('"include_open_reflection": true'));
       await sleep(500); await tap(`QA('.fiction button').find((b) => b.textContent.startsWith('Remove the story'))`, "Remove the story"); await sleep(500);
       await tap(`QA('.story-offer button').find((b) => b.textContent.trim() === 'Keep the summary only')`, "Keep the summary only"); await sleep(900);
       assert.equal(await on(`return at()`), "S39");
